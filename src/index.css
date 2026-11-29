@@ -1,0 +1,84 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  body {
+    @apply bg-surface font-sans text-sm text-ink;
+  }
+  ::selection {
+    @apply bg-brand-100 text-ink;
+  }
+}
+
+@layer components {
+  /* Form controls */
+  .tf-input {
+    @apply block w-full rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink placeholder:text-slate-400
+      transition-colors focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20
+      disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-muted;
+  }
+  .tf-input-error {
+    @apply border-danger focus:border-danger focus:ring-danger/20;
+  }
+  .tf-label {
+    @apply mb-1.5 block text-sm font-medium text-ink;
+  }
+
+  /* Surfaces */
+  .tf-card {
+    @apply rounded-xl border border-line bg-white shadow-card;
+  }
+
+  /* Tables – padding responds to the "compact density" appearance setting */
+  .tf-table {
+    @apply w-full min-w-full text-left text-sm;
+  }
+  .tf-th {
+    @apply whitespace-nowrap border-b border-line bg-slate-50 px-4 py-3 text-xs font-semibold uppercase tracking-wide text-muted;
+  }
+  .tf-td {
+    @apply border-b border-line px-4 py-3.5 align-middle;
+  }
+  .compact .tf-th {
+    @apply py-2;
+  }
+  .compact .tf-td {
+    @apply py-2;
+  }
+  .compact .tf-card-pad {
+    @apply p-4;
+  }
+
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: #cbd5e1 transparent;
+  }
+}
+
+/* "Reduce motion" appearance setting */
+.reduce-motion *,
+.reduce-motion *::before,
+.reduce-motion *::after {
+  animation-duration: 0ms !important;
+  transition-duration: 0ms !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0ms !important;
+    transition-duration: 0ms !important;
+  }
+}
+
+/* Recharts focus outline cleanup */
+.recharts-wrapper:focus,
+.recharts-surface:focus {
+  outline: none;
+}
