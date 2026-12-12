@@ -241,6 +241,34 @@ only – no accounts/credentials used; (3) verify GitHub Actions after the appro
 | Lighthouse final | login mobile 96/100/100/100, desktop 100/100/100/100, admin dashboard 99/100/100/100, employee dashboard 100/100/100/100 |
 | Demo data | reset to the clean demo workspace after testing |
 
+## MongoDB container audit & database verification (2026-12-12, user request)
+
+Containers found (`docker ps -a`) – nothing deleted, no volume removed:
+| Container | Image | State | Role |
+|---|---|---|---|
+| `task-management-system-mongo-1` | mongo:7 | running, healthy | **TaskFlow's database** (docker-compose service `mongo`, volume `task-management-system_mongo-data`, 317 MB) |
+| `taskflow-dev-mongo` | mongo:7 | stopped | Temporary dev container I created in Stage 2 before Compose existed. Not used by the project; own anonymous volume (316 MB). Safe to leave stopped; can be removed later if you want |
+| `mongodb` | mongodb/mongodb-community-server | stopped since 30 Oct (exit 255) | **Not created by this project** (created 18 Oct). Own volume (212 MB). Untouched. It also maps host port 27017, so it can't run at the same time as TaskFlow's mongo |
+
+Config: compose `mongo` = mongo:7, `127.0.0.1:27017`, named volume, `mongosh ping` health check; backend in Docker uses
+`MONGODB_URI=mongodb://mongo:27017/taskflow` (service name on the compose network); `server/.env` uses
+`mongodb://localhost:27017/taskflow` for local (non-Docker) runs. No credentials needed for the local container.
+
+Verification (backup taken first with `mongodump`, read-only):
+- Backend log `MongoDB connected (mongo/taskflow)`; `/api/health` db connected (direct :5000 and via NGINX :8080).
+- Collections: users 8, projects 5, tasks 26, notifications 7, activities 10. Indexes present (unique email,
+  case-insensitive unique project name, member/manager/assignee/status/dueDate indexes). Passwords stored as bcrypt
+  hashes. Referential integrity: 0 tasks with missing project/assignee, 0 projects with missing manager/members.
+- CRUD through the API with independent checks in mongosh (records prefixed DBCHECK): create user/project/task ✅,
+  read + filter + new user login ✅, update (employee status → Completed sets completedAt; employee title edit → 403,
+  unchanged in DB; admin project/user updates) ✅, delete (404 afterwards, deleted user can't log in, 0 docs) ✅;
+  MongoDB itself rejected a duplicate email inserted directly (E11000) ✅.
+- Persistence: identical data fingerprint before, after `docker compose restart`, and after `docker compose down` + `up`
+  (same volume, no re-seed); deletes also persisted after a mongo restart ✅.
+- Clean-up: test records and their 9 activity + 1 notification entries removed → counts back to the exact baseline.
+- 84/84 backend tests also passed against this real MongoDB 7 server (temporary DBs dropped, `taskflow` untouched);
+  browser route smoke test passed afterwards.
+
 ## Errors / blockers
 
 - None blocking.
