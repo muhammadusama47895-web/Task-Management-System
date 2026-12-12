@@ -1,0 +1,16 @@
+
+ RUN  v3.2.7 C:/Users/uusam/Desktop/Task-Management-System
+
+ ✓ src/tests/contrast.test.js (10 tests) 9ms
+ ✓ src/tests/api.test.js (5 tests) 15ms
+ ✓ src/tests/utils.test.js (10 tests) 18ms
+ ✓ src/tests/auth-ui.test.jsx (7 tests) 1836ms
+   ✓ Login page > shows the server error for invalid credentials  556ms
+   ✓ Login page > successful login stores the token and opens the dashboard  515ms
+   ✓ Redirect after sign-in > a signed-out deep link returns to the requested page after login  554ms
+
+ Test Files  4 passed (4)
+      Tests  32 passed (32)
+   Start at  14:01:46
+   Duration  8.39s (transform 366ms, setup 2.28s, collect 1.11s, tests 1.88s, environment 18.80s, prepare 713ms)
+

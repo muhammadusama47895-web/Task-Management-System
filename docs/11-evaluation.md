@@ -17,6 +17,8 @@ Status key: ✅ implemented **and** verified · 🟡 implemented, verification s
 | CD (automatic deployment) | ❌ | Deliberately not automated – documented in [CI/CD](08-ci-cd.md) |
 | Lighthouse / page speed | ✅ local production build · ⏳ live site | Final: Perf 96–100, A11y 100, Best Practices 100, SEO 100 on login + both dashboards. The live Vercel site still runs the old frontend |
 | WCAG 4.5:1 brand colour | ✅ | Brand orange-700 (5.18:1); Lighthouse `color-contrast` passes on all 4 audited pages; guarded by contrast unit tests |
+| Existing frontend features preserved | ✅ | Feature test: search, view toggle, create project/employee forms, Kanban drag-and-drop, notifications, settings, CSV export, logout – all pass (`evidence/audit/`) |
+| Responsive design | ✅ | No horizontal overflow on 8 pages at 375 / 768 / 1440 px; mobile/tablet menu drawer works; screenshots in `evidence/audit/screenshots/` |
 | Code review documentation | ✅ | [Code review](10-code-review.md) |
 | Deployment preparation (Render + Atlas) | 🟡 | `render.yaml` (parses), [Deployment guide](13-deployment.md); the same cross-origin setup was verified locally (E2E 12/12, CORS refuses foreign origins). **Real deployment not done** – needs your accounts |
 | GitHub source code | 🟡 | Committed on local branch `feature/full-stack`; **not pushed** (awaiting your approval) |

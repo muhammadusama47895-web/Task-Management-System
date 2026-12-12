@@ -16,3 +16,6 @@ npm-debug.log*
 
 # Test coverage / Lighthouse temp
 coverage
+
+# Local database backups (contain user data/password hashes) – never commit
+backups/

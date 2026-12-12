@@ -1,0 +1,16 @@
+PASS  Admin signs in via API and lands on dashboard
+PASS  Employee signs in (separate session)
+PASS  Employee task list loads from API
+PASS  Employee does NOT see other employees' tasks
+PASS  Footer shows 2 users online (presence over WebSocket)
+PASS  Employee sees the new task WITHOUT refreshing (Socket.IO task:created)  118 ms
+PASS  Employee gets a real-time "New task assigned" toast
+PASS  Admin sees the status change WITHOUT refreshing (Socket.IO task:updated)  21 ms
+PASS  Admin gets a real-time "Task completed" notification toast
+PASS  After reload the task + status are still there (persisted in MongoDB)
+PASS  Employee opening /employees gets "access restricted" page
+PASS  Deleted test task is gone for the employee
+
+Console / network errors: none
+
+12 passed, 0 failed

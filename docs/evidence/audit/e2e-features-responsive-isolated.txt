@@ -1,0 +1,40 @@
+PASS  F1 navbar global search shows matching project
+PASS  F2 task search filters the table (2 of 26 tasks match "Android" in title/description)
+PASS  F3 tasks view toggles between cards and table
+PASS  F4 project created via the form appears in the UI and in the API/database
+PASS  F5 employee added via the form appears in the UI and in the API/database
+PASS  F6 Kanban mouse drag-and-drop changes status (Pending → In Progress)
+PASS  F7 "Mark all as read" (unread 1 → 0)
+PASS  F8 setting saved to the account survives a reload and is applied
+PASS  F9 Reports "Export CSV" produces a UTF-8 CSV file (taskflow-report-last-30-days.csv, 25 lines)
+PASS  F10 logout returns to login and removes the token
+PASS  R [mobile 375px] /login no horizontal overflow
+PASS  R [mobile 375px] /dashboard  no horizontal overflow
+PASS  R [mobile 375px] /tasks      no horizontal overflow
+PASS  R [mobile 375px] /projects   no horizontal overflow
+PASS  R [mobile 375px] /kanban     no horizontal overflow
+PASS  R [mobile 375px] /employees  no horizontal overflow
+PASS  R [mobile 375px] /reports    no horizontal overflow
+PASS  R [mobile 375px] /settings   no horizontal overflow
+PASS  R [mobile] menu button opens the sidebar drawer; choosing a page navigates and closes it
+PASS  R [tablet 768px] /login no horizontal overflow
+PASS  R [tablet 768px] /dashboard  no horizontal overflow
+PASS  R [tablet 768px] /tasks      no horizontal overflow
+PASS  R [tablet 768px] /projects   no horizontal overflow
+PASS  R [tablet 768px] /kanban     no horizontal overflow
+PASS  R [tablet 768px] /employees  no horizontal overflow
+PASS  R [tablet 768px] /reports    no horizontal overflow
+PASS  R [tablet 768px] /settings   no horizontal overflow
+PASS  R [tablet] menu button opens the sidebar drawer; choosing a page navigates and closes it
+PASS  R [desktop 1440px] /login no horizontal overflow
+PASS  R [desktop 1440px] /dashboard  no horizontal overflow
+PASS  R [desktop 1440px] /tasks      no horizontal overflow
+PASS  R [desktop 1440px] /projects   no horizontal overflow
+PASS  R [desktop 1440px] /kanban     no horizontal overflow
+PASS  R [desktop 1440px] /employees  no horizontal overflow
+PASS  R [desktop 1440px] /reports    no horizontal overflow
+PASS  R [desktop 1440px] /settings   no horizontal overflow
+PASS  R [desktop] sidebar always visible, no menu button
+PASS  no console/page errors
+
+38 passed, 0 failed

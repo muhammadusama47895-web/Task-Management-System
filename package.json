@@ -13,7 +13,8 @@
     "test:watch": "vitest",
     "lint": "eslint .",
     "lighthouse:dashboard": "node e2e/lighthouse-dashboard.mjs http://localhost:8080 docs/evidence/lighthouse/dashboard admin",
-    "test:routes": "node e2e/route-smoke.cjs"
+    "test:routes": "node e2e/route-smoke.cjs",
+    "test:features": "node e2e/features-responsive.cjs"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

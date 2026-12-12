@@ -289,6 +289,32 @@ filter/stale view or a different connection in Compass (to be checked by the use
 | 6 | Persistent volume | ✅ `/data/db` mounted from named volume `task-management-system_mongo-data` (local driver, read-write, 318 MB, 13 WiredTiger collection files) |
 | – | Existing data untouched | ✅ Fingerprint before = after: users 8 (a613aeb6…), projects 5 (562aa97d…), tasks 26 (c9e76d14…); activities/notifications counts back to 10/12 after removing 9 test activity entries |
 
+## Assessment audit (2026-12-12, user request – no DB changes, no push, no deploy)
+
+Backup: both mongodump archives copied to `backups/mongodb/` (git-ignored; originals kept in the scratchpad);
+SHA-256 of copy = original; `mongorestore --dryRun` read all 5 collections from the archive.
+
+Method: Docker stack/real DB → read-only checks only. Browser tests → isolated copy (API :5055 + in-memory MongoDB,
+frontend build :4174). Real DB fingerprint (users/projects/tasks SHA-256 + activity/notification counts) identical
+before and after the audit.
+
+| # | Requirement | Result | Evidence | Missing |
+|---|---|---|---|---|
+| 1 | Socket.IO, two browser clients | **PASS** | `docs/evidence/audit/e2e-realtime-isolated.txt` (12/12), `server/tests/socket.test.js` (8 tests in 84/84), screenshots 01–05 | – |
+| 2 | Frontend ↔ API integration | **PASS** | route smoke 30/30, features 10/10, realtime E2E; all UI changes confirmed via API | Live (Vercel↔Render) not deployed |
+| 3 | Docker Compose containers | **PASS** | `docker compose ps`: mongo/backend/frontend healthy, restart unless-stopped, backend non-root; health 200 via NGINX; gzip + caching; named volume | – |
+| 4 | Testing & debugging | **PASS** | backend 84/84, frontend 32/32, E2E 12 + 30 + 38, lint 0/0, bug log in `docs/07-testing.md` | – |
+| 5 | GitHub Actions CI/CD | **NOT TESTED on GitHub** | `.github/workflows/ci.yml` (3 jobs, parses); job commands passed in a local clean-copy simulation; `git ls-remote` shows only `main` (initial commit) on GitHub | Push approval → first run; no CD by design |
+| 6 | Lighthouse | **PASS** (local production build) | `docs/evidence/audit/lighthouse-login-*` (mobile 98/100/100/100, desktop 100/100/100/100); dashboards in `docs/evidence/lighthouse/final-*` (99–100/100/100/100) | Live-site audit after deployment |
+| 7 | Existing features & responsive design | **PASS** | `e2e-features-responsive-isolated.txt` 38/38 (twice in a row); responsive screenshots | – |
+
+Audit findings & fixes (test code only, no app changes): login rate limiter (20/15 min) returned 429 during repeated
+runs – security feature working; test now reuses the session. F2/F6/F7/F9 test assumptions fixed (see testing doc).
+Leftover processes from my earlier sessions found and stopped (Vite dev :5173, preview :4173, preview :4174 – all
+identified by command line). An aborted 485 MB in-memory-MongoDB download I triggered was removed from `~/.cache`.
+
+New files: `e2e/features-responsive.cjs` (`npm run test:features`), `docs/evidence/audit/*`.
+
 ## Errors / blockers
 
 - None blocking.
