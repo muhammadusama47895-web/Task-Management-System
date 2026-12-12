@@ -4,9 +4,10 @@ import Modal from '../common/Modal.jsx';
 import Button from '../common/Button.jsx';
 import { Field, Input, Select } from '../common/FormControls.jsx';
 import { DEPARTMENTS, EMPLOYEE_STATUSES } from '../../utils/constants.js';
-import { EMAIL_PATTERN } from '../../utils/helpers.js';
+import { EMAIL_PATTERN, PASSWORD_RULES } from '../../utils/helpers.js';
+import PasswordInput from '../auth/PasswordInput.jsx';
 
-const blank = { name: '', email: '', department: '', jobTitle: '', phone: '', status: 'Active' };
+const blank = { name: '', email: '', department: '', jobTitle: '', phone: '', status: 'Active', password: '' };
 
 export default function EmployeeFormModal({ open, onClose, onSubmit, employee, takenEmails = [] }) {
   const isEdit = !!employee;
@@ -18,7 +19,7 @@ export default function EmployeeFormModal({ open, onClose, onSubmit, employee, t
   } = useForm({ defaultValues: blank });
 
   useEffect(() => {
-    if (open) reset(employee ? { ...blank, ...employee } : blank);
+    if (open) reset(employee ? { ...blank, ...employee, password: '' } : blank);
   }, [open, employee, reset]);
 
   const submit = (v) =>
@@ -29,6 +30,8 @@ export default function EmployeeFormModal({ open, onClose, onSubmit, employee, t
       jobTitle: v.jobTitle.trim(),
       phone: v.phone.trim(),
       status: v.status,
+      // Only sent when filled in: sets the employee's (new) sign-in password.
+      ...(v.password ? { password: v.password } : {}),
     });
 
   return (
@@ -36,7 +39,11 @@ export default function EmployeeFormModal({ open, onClose, onSubmit, employee, t
       open={open}
       onClose={onClose}
       title={isEdit ? 'Edit employee' : 'Add employee'}
-      description={isEdit ? 'Update employee information.' : 'Add a new team member. They can register with this email to activate a login.'}
+      description={
+        isEdit
+          ? 'Update employee information.'
+          : 'Add a new team member. Set an initial password, or leave it blank and they can register with this email to activate their login.'
+      }
       size="lg"
       footer={
         <>
@@ -109,6 +116,29 @@ export default function EmployeeFormModal({ open, onClose, onSubmit, employee, t
         </Field>
         <Field label="Status" htmlFor="e-status" required>
           <Select id="e-status" options={EMPLOYEE_STATUSES} {...register('status')} />
+        </Field>
+        <Field
+          label={isEdit ? 'Reset password' : 'Initial password'}
+          htmlFor="e-password"
+          error={errors.password?.message}
+          hint={isEdit ? 'Optional – leave blank to keep the current password' : 'Optional'}
+          className="sm:col-span-2"
+        >
+          <PasswordInput
+            id="e-password"
+            autoComplete="new-password"
+            error={errors.password}
+            {...register('password', {
+              validate: (v) => {
+                if (!v) return true;
+                for (const rule of [PASSWORD_RULES.minLength, ...Object.values(PASSWORD_RULES.validate)]) {
+                  const ok = typeof rule === 'function' ? rule(v) : v.length >= rule.value;
+                  if (ok !== true) return typeof rule === 'function' ? ok : rule.message;
+                }
+                return true;
+              },
+            })}
+          />
         </Field>
       </form>
     </Modal>

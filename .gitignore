@@ -10,3 +10,9 @@ npm-debug.log*
 .vscode/*
 !.vscode/extensions.json
 .idea
+
+# Keep example env files in git
+!.env.example
+
+# Test coverage / Lighthouse temp
+coverage

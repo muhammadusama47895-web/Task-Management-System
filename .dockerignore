@@ -1,0 +1,15 @@
+node_modules
+dist
+server
+e2e
+docs
+coverage
+.git
+.github
+.vercel
+.env
+.env.*
+!.env.example
+*.md
+Dockerfile
+docker-compose.yml

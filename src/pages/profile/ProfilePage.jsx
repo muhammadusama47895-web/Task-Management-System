@@ -28,7 +28,7 @@ export default function ProfilePage() {
     reset,
     watch,
     setValue,
-    formState: { errors, isDirty },
+    formState: { errors, isDirty, isSubmitting },
   } = useForm();
 
   const values = () => ({
@@ -44,8 +44,8 @@ export default function ProfilePage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, reset]);
 
-  const onSubmit = (v) => {
-    const res = updateProfile({
+  const onSubmit = async (v) => {
+    const res = await updateProfile({
       name: v.name.trim(),
       email: v.email.trim(),
       jobTitle: v.jobTitle.trim(),
@@ -183,7 +183,7 @@ export default function ProfilePage() {
                 <Button variant="secondary" icon={X} onClick={cancel}>
                   Cancel
                 </Button>
-                <Button type="submit" disabled={!isDirty}>
+                <Button type="submit" disabled={!isDirty} loading={isSubmitting}>
                   Save changes
                 </Button>
               </div>

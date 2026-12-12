@@ -1,0 +1,42 @@
+# Frontend tests – 2026-12-12T20:45Z – npm test
+
+ RUN  v3.2.7 C:/Users/uusam/Desktop/Task-Management-System
+
+ ✓ src/tests/contrast.test.js > WCAG AA colour contrast (4.5:1) > white text on brand buttons 2ms
+ ✓ src/tests/contrast.test.js > WCAG AA colour contrast (4.5:1) > white text on brand hover 0ms
+ ✓ src/tests/contrast.test.js > WCAG AA colour contrast (4.5:1) > brand text on white 0ms
+ ✓ src/tests/contrast.test.js > WCAG AA colour contrast (4.5:1) > brand text on brand-50 tint 0ms
+ ✓ src/tests/contrast.test.js > WCAG AA colour contrast (4.5:1) > brand-light text on the navy panels 0ms
+ ✓ src/tests/contrast.test.js > WCAG AA colour contrast (4.5:1) > success text on white 0ms
+ ✓ src/tests/contrast.test.js > WCAG AA colour contrast (4.5:1) > danger text on danger-50 tint 0ms
+ ✓ src/tests/contrast.test.js > WCAG AA colour contrast (4.5:1) > muted text on white 0ms
+ ✓ src/tests/contrast.test.js > WCAG AA colour contrast (4.5:1) > white initials on every avatar colour 1ms
+ ✓ src/tests/contrast.test.js > WCAG AA colour contrast (4.5:1) > legacy avatar colours map to accessible ones 2ms
+ ✓ src/tests/api.test.js > API client > sends JSON and the Bearer token, returns the data payload 6ms
+ ✓ src/tests/api.test.js > API client > throws ApiError with the server message and status 1ms
+ ✓ src/tests/api.test.js > API client > a 401 with a stored token triggers the sign-out handler 1ms
+ ✓ src/tests/api.test.js > API client > network failure gives a friendly message 1ms
+ ✓ src/tests/api.test.js > API client > "remember me" decides between localStorage and sessionStorage 0ms
+ ✓ src/tests/utils.test.js > date helpers > daysUntil counts whole days relative to today 3ms
+ ✓ src/tests/utils.test.js > date helpers > dueLabel describes deadlines for the task tables 1ms
+ ✓ src/tests/utils.test.js > date helpers > isOverdue ignores completed tasks 1ms
+ ✓ src/tests/utils.test.js > date helpers > matchesDeadline powers the deadline filter 1ms
+ ✓ src/tests/utils.test.js > date helpers > toISODate formats as YYYY-MM-DD (the format the API uses) 0ms
+ ✓ src/tests/utils.test.js > general helpers > percent, initials and text search 1ms
+ ✓ src/tests/utils.test.js > general helpers > projectProgress = completed / total tasks of the project 1ms
+ ✓ src/tests/utils.test.js > general helpers > client-side validation rules match the API rules 2ms
+ ✓ src/tests/utils.test.js > analytics > taskStats summarises dashboard KPIs 1ms
+ ✓ src/tests/utils.test.js > CSV export > starts with a UTF-8 byte-order mark and escapes values 7ms
+ ✓ src/tests/auth-ui.test.jsx > Login page > shows validation errors and does not call the API when fields are empty 190ms
+ ✓ src/tests/auth-ui.test.jsx > Login page > shows the server error for invalid credentials 418ms
+ ✓ src/tests/auth-ui.test.jsx > Login page > successful login stores the token and opens the dashboard 624ms
+ ✓ src/tests/auth-ui.test.jsx > Protected routes > signed-out visitors are redirected to /login 30ms
+ ✓ src/tests/auth-ui.test.jsx > Protected routes > a stored token is validated with /api/auth/me before showing the page 45ms
+ ✓ src/tests/auth-ui.test.jsx > Protected routes > legacy LocalStorage data from the old frontend-only version is removed 9ms
+ ✓ src/tests/auth-ui.test.jsx > Redirect after sign-in > a signed-out deep link returns to the requested page after login 568ms
+
+ Test Files  4 passed (4)
+      Tests  32 passed (32)
+   Start at  12:45:53
+   Duration  6.41s (transform 341ms, setup 1.80s, collect 980ms, tests 1.93s, environment 10.43s, prepare 1.05s)
+

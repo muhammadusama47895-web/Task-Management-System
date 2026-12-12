@@ -1,4 +1,5 @@
 import { cn, initials, pickAvatarColor } from '../../utils/helpers.js';
+import { LEGACY_AVATAR_COLORS } from '../../utils/constants.js';
 
 const SIZES = {
   xs: 'h-6 w-6 text-[10px]',
@@ -18,7 +19,7 @@ export default function Avatar({ name = '?', color, size = 'sm', className, ring
         SIZES[size],
         className,
       )}
-      style={{ backgroundColor: color || pickAvatarColor(name) }}
+      style={{ backgroundColor: LEGACY_AVATAR_COLORS[color?.toUpperCase()] || color || pickAvatarColor(name) }}
     >
       {initials(name) || '?'}
     </span>

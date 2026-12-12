@@ -88,7 +88,7 @@ export default function EmployeeDashboard() {
                     <div className="min-w-0">
                       <p className="truncate text-sm font-medium text-ink">{n.title}</p>
                       <p className="line-clamp-1 text-xs text-muted">{n.message}</p>
-                      <p className="text-[11px] text-slate-400">{relativeTime(n.createdAt)}</p>
+                      <p className="text-[11px] text-muted">{relativeTime(n.createdAt)}</p>
                     </div>
                   </Link>
                 </li>

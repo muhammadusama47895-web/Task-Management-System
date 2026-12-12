@@ -9,7 +9,7 @@ export default function Logo({ collapsed = false, dark = true, className }) {
       </span>
       {!collapsed && (
         <span className={cn('text-lg font-bold tracking-tight', dark ? 'text-white' : 'text-ink')}>
-          Task<span className="text-brand">Flow</span>
+          Task<span className={dark ? 'text-brand-light' : 'text-brand'}>Flow</span>
         </span>
       )}
     </div>

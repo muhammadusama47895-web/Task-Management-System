@@ -1,10 +1,10 @@
-import { Eye, Pencil, Power } from 'lucide-react';
+import { Eye, Pencil, Power, Trash2 } from 'lucide-react';
 import Avatar from '../common/Avatar.jsx';
 import IconButton from '../common/IconButton.jsx';
 import { EmployeeStatusBadge } from '../common/Badges.jsx';
 
 /** Employees as a table on desktop and stacked cards on mobile. */
-export default function EmployeeTable({ rows, onView, onEdit, onToggleStatus }) {
+export default function EmployeeTable({ rows, onView, onEdit, onToggleStatus, onDelete }) {
   const actions = (e) => (
     <div className="flex justify-end gap-1">
       <IconButton icon={Eye} label="View details" onClick={() => onView(e)} />
@@ -15,6 +15,7 @@ export default function EmployeeTable({ rows, onView, onEdit, onToggleStatus }) 
         onClick={() => onToggleStatus(e)}
         danger={e.status === 'Active'}
       />
+      {onDelete && <IconButton icon={Trash2} label="Delete employee" onClick={() => onDelete(e)} danger />}
     </div>
   );
 

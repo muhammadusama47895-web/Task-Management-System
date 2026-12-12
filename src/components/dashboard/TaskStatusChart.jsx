@@ -15,7 +15,8 @@ export default function TaskStatusChart({ tasks, height = 220 }) {
 
   return (
     <div>
-      <div className="relative" style={{ height }}>
+      {/* Screen readers get a text summary; the SVG drawing itself is presentational. */}
+      <div className="relative" style={{ height }} role="img" aria-label={`Tasks by status: ${data.map((d) => `${d.name} ${d.value}`).join(', ')}`}>
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
             <Pie
@@ -31,7 +32,7 @@ export default function TaskStatusChart({ tasks, height = 220 }) {
               animationDuration={600}
             >
               {data.map((d) => (
-                <Cell key={d.name} fill={CHART_COLORS[d.name]} />
+                <Cell key={d.name} fill={CHART_COLORS[d.name]} aria-label={`${d.name}: ${d.value} tasks`} />
               ))}
             </Pie>
             <Tooltip content={<ChartTooltip />} />

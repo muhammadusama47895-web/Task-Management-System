@@ -1,0 +1,132 @@
+# TaskFlow continuous integration.
+# Runs on every push and pull request. No repository secrets are required:
+# the backend tests use a throwaway MongoDB service container, and the Docker
+# smoke test generates a random, CI-only JWT secret.
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  frontend:
+    name: Frontend – lint, test, build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Unit & component tests (Vitest)
+        run: npm test
+      - name: Production build
+        run: npm run build
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-dist
+          path: dist
+          retention-days: 7
+
+  backend:
+    name: Backend – lint, test (MongoDB), validate
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    services:
+      mongo:
+        image: mongo:7
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.adminCommand({ ping: 1 }).ok'"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - name: Install dependencies
+        run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: API, auth, CRUD & WebSocket tests (Vitest + Supertest + socket.io-client)
+        run: npm test
+        env:
+          MONGODB_URI_TEST: mongodb://localhost:27017
+      - name: Validate the app loads (no syntax/import errors)
+        run: node -e "require('./src/app').createApp(); console.log('Express app OK')"
+        env:
+          NODE_ENV: test
+          JWT_SECRET: ci-validation-only-not-a-real-secret-0000
+
+  docker:
+    name: Docker – build, compose smoke test & browser E2E
+    runs-on: ubuntu-latest
+    needs: [frontend, backend]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create CI-only environment file
+        run: |
+          cp server/.env.example server/.env
+          sed -i "s/^JWT_SECRET=.*/JWT_SECRET=$(openssl rand -hex 48)/" server/.env
+          cp .env.example .env
+      - name: Build images
+        run: docker compose build
+      - name: Start the stack and wait for health checks
+        run: docker compose up -d --wait --wait-timeout 180
+      - name: Smoke test through NGINX
+        run: |
+          curl -fsS http://localhost:8080/ | grep -q '<div id="root">'
+          curl -fsS http://localhost:8080/api/health | tee /dev/stderr | grep -q '"db":"connected"'
+          code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/api/tasks)
+          test "$code" = "401" && echo "Protected route correctly returns 401"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install E2E dependencies
+        run: npm ci
+      - name: Browser E2E – real-time updates between two users (Chrome preinstalled on the runner)
+        run: npm run test:e2e
+        env:
+          E2E_BASE_URL: http://localhost:8080
+          CHROME_PATH: /usr/bin/google-chrome
+      - name: Browser E2E – every route for both roles
+        run: npm run test:routes
+        env:
+          E2E_BASE_URL: http://localhost:8080
+          CHROME_PATH: /usr/bin/google-chrome
+      - name: Upload E2E screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-screenshots
+          path: docs/evidence/screenshots
+          retention-days: 7
+      - name: Show container status and logs
+        if: always()
+        run: |
+          docker compose ps
+          docker compose logs --tail=50 backend
+      - name: Tear down
+        if: always()
+        run: docker compose down -v

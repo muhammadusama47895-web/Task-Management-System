@@ -1,0 +1,101 @@
+# Backend tests – 2026-12-12T20:49Z – cd server && npm test (in-memory MongoDB)
+
+ RUN  v5.1.2 C:/Users/uusam/Desktop/Task-Management-System/server
+
+ ✓ tests/socket.test.js > connections without a valid JWT are rejected 165ms
+ ✓ tests/socket.test.js > admin creates a task → the assigned employee receives task:created and a notification instantly 295ms
+ ✓ tests/socket.test.js > admin updates a task → employee receives task:updated (and two tabs of the same user both get it) 64ms
+ ✓ tests/socket.test.js > employee changes task status → every admin client receives task:updated + task_completed notification 81ms
+ ✓ tests/socket.test.js > reassigning a task removes it from the old assignee and adds it for the new one 72ms
+ ✓ tests/socket.test.js > task deletion and project updates are broadcast to project members 76ms
+ ✓ tests/socket.test.js > deactivating an employee revokes their live session 57ms
+ ✓ tests/socket.test.js > presence: connected clients see who is online 44ms
+ ✓ tests/tasks.test.js > Tasks CRUD (admin) > create + assign: POST /api/tasks → 201 and the employee is notified 112ms
+ ✓ tests/tasks.test.js > Tasks CRUD (admin) > create: validation errors → 400 41ms
+ ✓ tests/tasks.test.js > Tasks CRUD (admin) > create: cannot assign to an admin or an inactive employee → 400 43ms
+ ✓ tests/tasks.test.js > Tasks CRUD (admin) > create: unknown project → 400 26ms
+ ✓ tests/tasks.test.js > Tasks CRUD (admin) > read: admin lists all tasks and can filter by project/status 42ms
+ ✓ tests/tasks.test.js > Tasks CRUD (admin) > read: GET /api/tasks/:id 30ms
+ ✓ tests/tasks.test.js > Tasks CRUD (admin) > update: admin edits any field; completing sets completedAt 51ms
+ ✓ tests/tasks.test.js > Tasks CRUD (admin) > update: reassigning to another employee notifies the new assignee 42ms
+ ✓ tests/tasks.test.js > Tasks CRUD (admin) > delete: DELETE /api/tasks/:id 44ms
+ ✓ tests/tasks.test.js > Tasks – employee permissions > employee only sees tasks assigned to them (even when filtering for someone else) 48ms
+ ✓ tests/tasks.test.js > Tasks – employee permissions > employee cannot open someone else's task → 403 38ms
+ ✓ tests/tasks.test.js > Tasks – employee permissions > employee can update the status of their own task; admins are notified on completion 68ms
+ ✓ tests/tasks.test.js > Tasks – employee permissions > employee cannot change other task fields → 403 and nothing is saved 58ms
+ ✓ tests/tasks.test.js > Tasks – employee permissions > employee cannot update someone else's task → 403 51ms
+ ✓ tests/tasks.test.js > Tasks – employee permissions > employee cannot create or delete tasks → 403 48ms
+ ✓ tests/seed.test.js > seedDatabase creates the demo workspace with hashed passwords 165ms
+ ✓ tests/seed.test.js > POST /api/admin/reset-demo restores demo data but keeps self-registered users (admin only) 151ms
+ ✓ tests/seed.test.js > GET /api/health reports database status; unknown routes → 404 JSON 9ms
+ ✓ tests/seed.test.js > start-up migration replaces legacy low-contrast avatar colours (idempotent) 17ms
+ ✓ tests/users.test.js > Users CRUD (admin) > create: POST /api/users → 201, invited employee without login 90ms
+ ✓ tests/users.test.js > Users CRUD (admin) > create with password → employee can sign in immediately 41ms
+ ✓ tests/users.test.js > Users CRUD (admin) > create validates input → 400 28ms
+ ✓ tests/users.test.js > Users CRUD (admin) > create with duplicate email → 409 25ms
+ ✓ tests/users.test.js > Users CRUD (admin) > read: GET /api/users lists users and never exposes passwords 26ms
+ ✓ tests/users.test.js > Users CRUD (admin) > read: GET /api/users/:id 24ms
+ ✓ tests/users.test.js > Users CRUD (admin) > read: unknown id → 404, malformed id → 400 26ms
+ ✓ tests/users.test.js > Users CRUD (admin) > update: PUT /api/users/:id 26ms
+ ✓ tests/users.test.js > Users CRUD (admin) > update: admin cannot deactivate or demote themselves 39ms
+ ✓ tests/users.test.js > Users CRUD (admin) > delete: DELETE /api/users/:id unassigns tasks and removes from project teams 50ms
+ ✓ tests/users.test.js > Users CRUD (admin) > delete: refused while the user manages a project → 409 25ms
+ ✓ tests/users.test.js > Users CRUD (admin) > delete: admin cannot delete their own account → 400 24ms
+ ✓ tests/users.test.js > Users – permission restrictions (employee) > employee can read the team list (names/avatars for the UI) 24ms
+ ✓ tests/users.test.js > Users – permission restrictions (employee) > employee cannot create users → 403 19ms
+ ✓ tests/users.test.js > Users – permission restrictions (employee) > employee cannot update users (e.g. promote themselves) → 403 21ms
+ ✓ tests/users.test.js > Users – permission restrictions (employee) > employee cannot delete users → 403 19ms
+ ✓ tests/projects.test.js > Projects CRUD (admin) > create: POST /api/projects → 201 with YYYY-MM-DD dates and member ids 97ms
+ ✓ tests/projects.test.js > Projects CRUD (admin) > create: due date before start date → 400 40ms
+ ✓ tests/projects.test.js > Projects CRUD (admin) > create: missing required fields → 400 27ms
+ ✓ tests/projects.test.js > Projects CRUD (admin) > create: duplicate name (case-insensitive) → 409 50ms
+ ✓ tests/projects.test.js > Projects CRUD (admin) > create: unknown member id → 400 25ms
+ ✓ tests/projects.test.js > Projects CRUD (admin) > read: GET /api/projects and /api/projects/:id 37ms
+ ✓ tests/projects.test.js > Projects CRUD (admin) > update: PUT /api/projects/:id 42ms
+ ✓ tests/projects.test.js > Projects CRUD (admin) > update: unknown project → 404 24ms
+ ✓ tests/projects.test.js > Projects CRUD (admin) > delete: DELETE /api/projects/:id also deletes its tasks 33ms
+ ✓ tests/projects.test.js > Projects – employee access > employee sees only projects they belong to / have tasks in 44ms
+ ✓ tests/projects.test.js > Projects – employee access > employee opening an unrelated project → 403 30ms
+ ✓ tests/projects.test.js > Projects – employee access > employee cannot create, update or delete projects → 403 32ms
+ ✓ tests/auth.test.js > POST /api/auth/login > valid credentials return a JWT and the user profile (no password) 59ms
+ ✓ tests/auth.test.js > POST /api/auth/login > email is case-insensitive 18ms
+ ✓ tests/auth.test.js > POST /api/auth/login > wrong password → 401 with a generic message 15ms
+ ✓ tests/auth.test.js > POST /api/auth/login > unknown email → 401 (same message, no account enumeration) 16ms
+ ✓ tests/auth.test.js > POST /api/auth/login > missing credentials → 400 with field details 12ms
+ ✓ tests/auth.test.js > POST /api/auth/login > deactivated account cannot sign in → 403 11ms
+ ✓ tests/auth.test.js > POST /api/auth/login > malformed JSON body → 400 9ms
+ ✓ tests/auth.test.js > POST /api/auth/register > creates an employee account with a bcrypt-hashed password 21ms
+ ✓ tests/auth.test.js > POST /api/auth/register > ignores attempts to self-register as admin 13ms
+ ✓ tests/auth.test.js > POST /api/auth/register > weak password → 400 5ms
+ ✓ tests/auth.test.js > POST /api/auth/register > duplicate email → 409 10ms
+ ✓ tests/auth.test.js > POST /api/auth/register > claims an employee record that an admin created without a password 24ms
+ ✓ tests/auth.test.js > Protected routes > GET /api/auth/me without a token → 401 5ms
+ ✓ tests/auth.test.js > Protected routes > GET /api/auth/me with a tampered token → 401 5ms
+ ✓ tests/auth.test.js > Protected routes > GET /api/auth/me with a valid token returns the profile 15ms
+ ✓ tests/auth.test.js > Protected routes > a token stops working once the account is deactivated 17ms
+ ✓ tests/auth.test.js > Protected routes > /api/users requires authentication 5ms
+ ✓ tests/auth.test.js > Protected routes > /api/projects requires authentication 4ms
+ ✓ tests/auth.test.js > Protected routes > /api/tasks requires authentication 4ms
+ ✓ tests/auth.test.js > Protected routes > /api/notifications requires authentication 4ms
+ ✓ tests/auth.test.js > Protected routes > /api/activities requires authentication 5ms
+ ✓ tests/auth.test.js > Profile & password > PATCH /api/auth/me updates profile and merges settings, but cannot change role 18ms
+ ✓ tests/auth.test.js > Profile & password > PUT /api/auth/password requires the current password 35ms
+ ✓ tests/auth.test.js > Profile & password > POST /api/auth/logout succeeds for a signed-in user 17ms
+ ✓ tests/auth.test.js > validation errors list each field/message only once 8ms
+(node:54076) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ tests/notifications.test.js > deadline reminders are generated once for tasks due soon / overdue 122ms
+ ✓ tests/notifications.test.js > notification preferences are respected (taskAssigned switched off) 57ms
+(node:54076) [MONGOOSE] Warning: mongoose: the `new` option for `findOneAndUpdate()` and `findOneAndReplace()` is deprecated. Use `returnDocument: 'after'` instead.
+ ✓ tests/notifications.test.js > mark one read, mark all read, delete — and users only touch their own notifications 64ms
+ ✓ tests/notifications.test.js > activity feed: admins see everything, employees only entries about them 36ms
+
+ Test Files  7 passed (7)
+      Tests  84 passed (84)
+   Start at  12:49:19
+   Duration  24.33s (tests 60%, import 40%)
+
+     Import  8 modules were evaluated 14 times · 8.86s total, 40% of tracked time
+             ~3.80s faster with isolate: false — shared modules are evaluated once per worker instead of once per file
+             learn more: https://vitest.dev/guide/improving-performance#test-isolation
+

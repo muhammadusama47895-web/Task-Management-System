@@ -9,22 +9,22 @@ import Button from '../../components/common/Button.jsx';
 import { Field, Input } from '../../components/common/FormControls.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useToast } from '../../context/ToastContext.jsx';
-import { DEMO_CREDENTIALS } from '../../data/demoData.js';
+import { DEMO_CREDENTIALS, HAS_DEMO_ACCOUNTS } from '../../config/demo.js';
 import { EMAIL_PATTERN } from '../../utils/helpers.js';
 
 export default function LoginPage() {
-  const { login } = useAuth();
+  const { login, sessionMessage } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
   const location = useLocation();
-  const [error, setError] = useState('');
+  // Show why the user was signed out (e.g. account deactivated by an admin).
+  const [error, setError] = useState(sessionMessage);
   const [demoLoading, setDemoLoading] = useState(null);
   const [forgotOpen, setForgotOpen] = useState(false);
 
   const {
     register,
     handleSubmit,
-    getValues,
     formState: { errors, isSubmitting },
   } = useForm({ defaultValues: { email: '', password: '', remember: true } });
 
@@ -101,6 +101,8 @@ export default function LoginPage() {
         </Button>
       </form>
 
+      {HAS_DEMO_ACCOUNTS && (
+        <>
       <div className="my-6 flex items-center gap-3 text-xs text-muted">
         <span className="h-px flex-1 bg-line" />
         Or try a demo account
@@ -108,6 +110,7 @@ export default function LoginPage() {
       </div>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        {DEMO_CREDENTIALS.admin && (
         <DemoButton
           icon={ShieldCheck}
           title="Admin demo"
@@ -116,6 +119,8 @@ export default function LoginPage() {
           disabled={!!demoLoading}
           onClick={() => demoLogin('admin')}
         />
+        )}
+        {DEMO_CREDENTIALS.employee && (
         <DemoButton
           icon={UserRound}
           title="Employee demo"
@@ -124,7 +129,10 @@ export default function LoginPage() {
           disabled={!!demoLoading}
           onClick={() => demoLogin('employee')}
         />
+        )}
       </div>
+        </>
+      )}
 
       <p className="mt-8 text-center text-sm text-muted">
         Don't have an account?{' '}
@@ -133,7 +141,7 @@ export default function LoginPage() {
         </Link>
       </p>
 
-      <ForgotPasswordModal open={forgotOpen} onClose={() => setForgotOpen(false)} defaultEmail={forgotOpen ? getValues('email') : ''} />
+      <ForgotPasswordModal open={forgotOpen} onClose={() => setForgotOpen(false)} />
     </AuthLayout>
   );
 }

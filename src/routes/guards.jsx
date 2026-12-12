@@ -1,11 +1,13 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import AccessDenied from '../pages/AccessDenied.jsx';
+import { FullScreenLoader } from '../components/common/Loader.jsx';
 
 /** Requires a signed-in user; otherwise redirects to /login and remembers the target. */
 export function ProtectedRoute() {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, initializing } = useAuth();
   const location = useLocation();
+  if (initializing) return <FullScreenLoader />; // validating a stored token with the server
   if (!isAuthenticated) return <Navigate to="/login" replace state={{ from: location }} />;
   return <Outlet />;
 }
@@ -19,7 +21,10 @@ export function RoleRoute({ roles }) {
 
 /** Login/register are only for signed-out visitors. */
 export function GuestRoute() {
-  const { isAuthenticated } = useAuth();
-  if (isAuthenticated) return <Navigate to="/dashboard" replace />;
+  const { isAuthenticated, initializing } = useAuth();
+  const location = useLocation();
+  if (initializing) return <FullScreenLoader />;
+  // After signing in, go to the page the user originally asked for (set by ProtectedRoute), else the dashboard.
+  if (isAuthenticated) return <Navigate to={location.state?.from?.pathname || '/dashboard'} replace />;
   return <Outlet />;
 }

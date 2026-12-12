@@ -26,16 +26,11 @@ export const CHART_COLORS = {
   secondary: '#2563EB',
 };
 
-export const AVATAR_COLORS = [
-  '#F97316',
-  '#2563EB',
-  '#16A34A',
-  '#7C3AED',
-  '#DB2777',
-  '#0891B2',
-  '#CA8A04',
-  '#4F46E5',
-];
+/** Avatar backgrounds – each gives white initials at least 4.5:1 contrast (WCAG AA). */
+export const AVATAR_COLORS = ['#C2410C', '#2563EB', '#15803D', '#7C3AED', '#DB2777', '#0E7490', '#A16207', '#4F46E5'];
+
+/** Earlier low-contrast avatar colours → accessible replacements (for any value still stored). */
+export const LEGACY_AVATAR_COLORS = { '#F97316': '#C2410C', '#16A34A': '#15803D', '#0891B2': '#0E7490', '#CA8A04': '#A16207' };
 
 export const DEADLINE_FILTERS = [
   { value: 'all', label: 'Any deadline' },
@@ -53,15 +48,24 @@ export const NOTIFICATION_TYPES = {
   system: 'System',
 };
 
+/**
+ * Browser storage keys. Only the auth token is stored client-side; all workspace data
+ * (users, projects, tasks, notifications, settings) is persisted in MongoDB via the API.
+ */
 export const STORAGE_KEYS = {
-  users: 'tf_users',
-  employees: 'tf_employees',
-  projects: 'tf_projects',
-  tasks: 'tf_tasks',
-  activities: 'tf_activities',
-  notifications: 'tf_notifications',
-  settings: 'tf_settings',
-  session: 'tf_session',
-  initialized: 'tf_initialized',
-  sidebar: 'tf_sidebar_collapsed',
+  token: 'tf_token',
 };
+
+/** Keys used by the old LocalStorage-only version; removed on start-up so stale data can't be confused with real data. */
+export const LEGACY_STORAGE_KEYS = [
+  'tf_users',
+  'tf_employees',
+  'tf_projects',
+  'tf_tasks',
+  'tf_activities',
+  'tf_notifications',
+  'tf_settings',
+  'tf_session',
+  'tf_initialized',
+  'tf_sidebar_collapsed',
+];
