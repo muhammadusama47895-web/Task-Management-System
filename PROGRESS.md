@@ -269,6 +269,26 @@ Verification (backup taken first with `mongodump`, read-only):
 - 84/84 backend tests also passed against this real MongoDB 7 server (temporary DBs dropped, `taskflow` untouched);
   browser route smoke test passed afterwards.
 
+## Non-destructive backend ↔ MongoDB verification (2026-12-12, user request)
+
+Rules followed: no existing user/project/task modified or deleted, no reset/seed, only temporary `TMPCHECK` records,
+backup (`mongodump`) taken first, SHA-256 fingerprint of all existing documents compared before/after.
+
+User observation: Compass showed 3 users. Verified facts: only one MongoDB listens on port 27017 on this PC (Docker's
+forward to `task-management-system-mongo-1`; no Windows MongoDB service; the other two containers are stopped), and
+that `taskflow` DB has **8 users, 5 projects, 26 tasks**. Projects match the user's view, users don't → most likely a
+filter/stale view or a different connection in Compass (to be checked by the user; see report).
+
+| # | Check | Result |
+|---|---|---|
+| 1 | Backend connected to the same DB | ✅ Backend's `MONGODB_URI=mongodb://mongo:27017/taskflow`; from inside the backend and via localhost:27017 the server reports the same hostname `6740665948a6` (= mongo container id), same start time, same counts |
+| 2 | User/Project/Task endpoints | ✅ Live API: POST/GET/PUT/DELETE for all three returned success / HTTP 200, then 404 after delete |
+| 3 | CRUD for all three entities | ✅ (a) automated: **84/84 passed** against the real MongoDB 7 server on isolated temp DBs (43 user/project/task CRUD + permission tests); (b) live: create/read/update/delete of a temp user, project and task on the running backend, each confirmed in mongosh |
+| 4 | Outputs | `docs/evidence/test-results/backend-tests-real-mongo.txt`, `live-crud-real-db.txt` (note: a display-formatting bug in my script is annotated there; READ re-run) |
+| 5 | Persistence after backend restart | ✅ `docker compose restart backend` (start time changed) → reconnected, no re-seed, temp records + updates still present |
+| 6 | Persistent volume | ✅ `/data/db` mounted from named volume `task-management-system_mongo-data` (local driver, read-write, 318 MB, 13 WiredTiger collection files) |
+| – | Existing data untouched | ✅ Fingerprint before = after: users 8 (a613aeb6…), projects 5 (562aa97d…), tasks 26 (c9e76d14…); activities/notifications counts back to 10/12 after removing 9 test activity entries |
+
 ## Errors / blockers
 
 - None blocking.
