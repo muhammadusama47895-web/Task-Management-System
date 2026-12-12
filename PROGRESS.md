@@ -4,7 +4,7 @@
 > **Current stage** below; don't repeat completed stages or overwrite working code.
 
 **Last updated:** 2026-12-12
-**Current stage:** All stages + follow-up decisions implemented and verified locally; committed on local branch `feature/full-stack` (NOT pushed). Next: user approves push → verify GitHub Actions run.
+**Current stage:** Branch `feature/full-stack` pushed to GitHub (not merged); GitHub Actions run #1 passed. Next: user deploys API (Atlas + Render) per docs/13-deployment.md.
 
 ---
 
@@ -21,7 +21,7 @@
 | 7 | Socket.IO real-time | ✅ Done (verified with 2 real browser sessions) |
 | 8 | Docker + Docker Compose | ✅ Done |
 | 9 | Automated tests | ✅ Backend 84/84, frontend 32/32, E2E 12/12 (Docker) + 12/12 (cross-origin), routes 30/30 |
-| 10 | GitHub Actions CI | 🟡 Written + simulated locally (incl. browser E2E with CI=true) · ⏳ first GitHub run after push approval |
+| 10 | GitHub Actions CI | ✅ GitHub run #1 passed (all 3 jobs, incl. browser E2E on Linux Chrome) |
 | 11 | Lighthouse + performance | ✅ Local prod build: Perf 96–100, A11y/BP/SEO 100 · ⏳ live site after deploy |
 | 12 | Documentation + video script | ✅ Done |
 
@@ -314,6 +314,18 @@ Leftover processes from my earlier sessions found and stopped (Vite dev :5173, p
 identified by command line). An aborted 485 MB in-memory-MongoDB download I triggered was removed from `~/.cache`.
 
 New files: `e2e/features-responsive.cjs` (`npm run test:features`), `docs/evidence/audit/*`.
+
+## Push & GitHub Actions (2026-12-12, user-approved)
+
+- Pushed **only** `feature/full-stack` (`git push -u origin feature/full-stack:feature/full-stack`); `main` unchanged
+  (`ee907be`), no merge, no deployment.
+- Branch: https://github.com/muhammadusama47895-web/Task-Management-System/tree/feature/full-stack
+- **GitHub Actions run #1 – success** (https://github.com/muhammadusama47895-web/Task-Management-System/actions/runs/49032808971): frontend 29 s, backend 42 s, docker 109 s; every step green incl.
+  browser E2E (real-time + routes) on Linux Chrome. Artifacts: `e2e-screenshots` (1.8 MB), `frontend-dist` (518 KB).
+  No fixes were needed.
+- Vercel automatically built a **Preview** for the branch (commit status "Vercel = success"). **Production unchanged**:
+  it still serves the original bundle `index-yqXCLymu.js` (old LocalStorage version). The preview can't sign in until
+  an API is deployed and `VITE_API_URL` is set (expected).
 
 ## Errors / blockers
 

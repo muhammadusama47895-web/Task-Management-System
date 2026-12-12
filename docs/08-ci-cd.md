@@ -30,7 +30,7 @@ No repository secrets are needed for these checks.
 - Every job's commands were executed locally on a **clean copy containing only committable files** (no `.env`, no
   `node_modules`): frontend lint/test/build ✅, backend `npm ci`/lint/all 82 tests at that time/app-load ✅ (one more test was added later: 83), Docker build → compose
   `--wait` → 3 healthy containers → all three smoke checks ✅.
-- The browser E2E steps were added afterwards; they were run locally with `CI=true` against the Docker stack (12/12 and
-  30/30) but use Linux Chrome (`/usr/bin/google-chrome`) on GitHub, so they are only proven by the first GitHub run.
-- ⏳ **The first real run on GitHub happens after the code is pushed.** Check the *Actions* tab and screenshot the green
-  run for the report.
+- ✅ **First GitHub run passed** (run #1, push to `feature/full-stack` @ `0eb6909`, 2026-12-12): frontend (29 s),
+  backend (42 s, incl. the MongoDB service container) and docker (109 s, incl. compose health checks, NGINX smoke tests
+  and both browser E2E suites with Linux Chrome) – every step green. Artifacts: `frontend-dist`, `e2e-screenshots`.
+  https://github.com/muhammadusama47895-web/Task-Management-System/actions/runs/49032808971
