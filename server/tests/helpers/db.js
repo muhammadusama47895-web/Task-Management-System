@@ -1,14 +1,15 @@
 /**
  * Test database lifecycle.
  * Uses MONGODB_URI_TEST when provided (e.g. the MongoDB service container in GitHub Actions);
- * otherwise starts a throwaway in-memory MongoDB with mongodb-memory-server.
+ * otherwise the shared in-memory MongoDB started once by globalSetup.js. Only if neither is
+ * available (e.g. a runner that skips the global setup) does it start its own in-memory server.
  */
 const mongoose = require('mongoose');
 
 let memoryServer;
 
 async function connect() {
-  let uri = process.env.MONGODB_URI_TEST;
+  let uri = process.env.MONGODB_URI_TEST || process.env.TASKFLOW_TEST_MEMORY_URI;
   if (!uri) {
     const { MongoMemoryServer } = require('mongodb-memory-server');
     memoryServer = await MongoMemoryServer.create();

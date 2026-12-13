@@ -3,8 +3,8 @@
 > Read this file first when resuming after an interruption. Resume from the
 > **Current stage** below; don't repeat completed stages or overwrite working code.
 
-**Last updated:** 2026-12-12
-**Current stage:** Branch `feature/full-stack` pushed to GitHub (not merged); GitHub Actions run #1 passed. Next: user deploys API (Atlas + Render) per docs/13-deployment.md.
+**Last updated:** 2026-12-13
+**Current stage:** Branch `feature/full-stack` pushed to GitHub (not merged); GitHub Actions passed. Test-coverage setup fixed locally (2026-12-13, see below). Next: user deploys API (Atlas + Render) per docs/13-deployment.md.
 
 ---
 
@@ -327,6 +327,50 @@ New files: `e2e/features-responsive.cjs` (`npm run test:features`), `docs/eviden
   it still serves the original bundle `index-yqXCLymu.js` (old LocalStorage version). The preview can't sign in until
   an API is deployed and `VITE_API_URL` is set (expected).
 
+## Test-coverage setup fix (2026-12-13, user request)
+
+**Problem reported:** `npm --prefix server run test:coverage` → 3 files failed (`socket`, `tasks`, `users`), 4 passed,
+45 tests passed / 39 skipped; `db.connect()` timed out after 120000 ms in `beforeAll`.
+
+**Root cause (verified):** npm sets `INIT_CWD` to the folder the command is typed in. With `--prefix server` from the
+project root, mongodb-memory-server derived its binary cache from `INIT_CWD` → looked in the root's
+`node_modules/.cache` (doesn't exist) and never in `server/node_modules/.cache`, where the binary already was. It then
+downloaded the 86 MB mongod inside the first test file's `beforeAll`; the download took ~6 min (06:54 → 07:00 =
+3 × 120 s), so the downloading file and the two files waiting on its lock timed out. A read-only path probe confirmed
+it: `INIT_CWD`=root → binary not found; `INIT_CWD`=server → found.
+
+**Fix (test setup only – no application code, test cases or assertions changed):**
+- `server/package.json`: `config.mongodbMemoryServer.downloadDir` = `node_modules/.cache/mongodb-memory-server`
+  (resolved relative to `server/`, so the cache is the same whatever folder npm is run from).
+- `server/tests/helpers/globalSetup.js` (new): starts **one** in-memory MongoDB for the whole run, before any test
+  file (a first-time download happens once, outside the per-file hook timeout); does nothing when `MONGODB_URI_TEST`
+  is set (CI unchanged).
+- `server/tests/helpers/db.js`: uses `MONGODB_URI_TEST`, else the shared server; per-file fallback kept. Each file
+  still uses its own `taskflow_test_<pid>_<time>` database and drops it.
+- `server/vitest.config.mjs`: registers `globalSetup`. Timeouts unchanged.
+- Backups of the modified files: `backups/pre-coverage-fix-2026-12-13/*.bak` (git-ignored).
+
+**Verified results (actually executed, 2026-12-13):**
+| Command | Result |
+|---|---|
+| `npm --prefix server run test:coverage` from root, empty home dir (reproduces the failing condition) | 7/7 files, **84 passed / 0 failed / 0 skipped**, 23 s, exactly one mongod started |
+| `cd server && npm run test:coverage` | 84 / 0 / 0 |
+| `npm --prefix server test` | 84 / 0 / 0 |
+| CI path: `MONGODB_URI_TEST` → throwaway mongod (scratch dbpath, port 27999) | 84 / 0 / 0; no test databases left behind |
+| Frontend `npm test` | 32 / 0 / 0 |
+| Backend lint (`--max-warnings 0`) | 0 errors, 0 warnings |
+| Frontend lint (`--max-warnings 0`) | 0 errors, 0 warnings |
+
+Backend coverage: **statements 94.18 % (826/877), branches 79.95 % (323/404), functions 94.65 % (124/131),
+lines 96.31 % (758/787).**
+
+Docker database untouched: `dbHash` of `taskflow` identical before and after the test runs (9 users, 5 projects,
+27 tasks – changed since 12 Dec through normal app use, not by tests).
+
+Notes: Mongoose prints a deprecation warning for the `new` option in tests (not a failure; changing it would touch
+application code). An unused duplicate binary (86 MB) from the failed run is in `~/.cache/mongodb-binaries` and
+can be deleted.
+
 ## Errors / blockers
 
 - None blocking.
@@ -336,8 +380,8 @@ New files: `e2e/features-responsive.cjs` (`npm run test:features`), `docs/eviden
 
 ## Remaining (needs the user)
 
-1. **Approve the push** of branch `feature/full-stack` (committed locally, not pushed). Then I verify the GitHub
-   Actions run (incl. the Linux browser E2E steps, never run on GitHub yet) and fix anything that fails.
+1. **Review and approve the push** of the 2026-12-13 coverage-fix commit (committed locally only). After the push,
+   verify the GitHub Actions run. (The earlier push and run #1 were done on 2026-12-12 – see above.)
 2. **Deploy** following `docs/13-deployment.md` (Atlas + Render + Vercel env vars) with your accounts. Then send the two
    URLs → re-run Lighthouse + E2E on the live site. Merge to `main` only after the API works.
 3. Record the ≤4-min video (`docs/12-video-script.md`) and write the final report from `docs/`.

@@ -7,6 +7,7 @@ export default defineConfig({
     globals: true,
     include: ['tests/**/*.test.js'],
     setupFiles: ['./tests/helpers/env.js'],
+    globalSetup: ['./tests/helpers/globalSetup.js'], // one in-memory MongoDB for the whole run
     fileParallelism: false, // one database server, suites run one after another
     testTimeout: 30000,
     hookTimeout: 120000, // first run may download the in-memory MongoDB binary
