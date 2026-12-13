@@ -1,305 +1,281 @@
-import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
-import { loadAll, resetDemoData, saveCollection } from '../services/dataService.js';
-import { readJSON } from '../services/storage.js';
-import { STORAGE_KEYS } from '../utils/constants.js';
-import { daysUntil } from '../utils/date.js';
-import { pickAvatarColor, uid } from '../utils/helpers.js';
+/**
+ * Workspace data backed by the TaskFlow REST API + Socket.IO.
+ *
+ *  1. After sign-in, every collection is loaded from the API (MongoDB is the source of truth).
+ *  2. CRUD actions call the API and apply the server's response to local state.
+ *  3. A Socket.IO connection receives changes made by *other* users/tabs
+ *     (task:created, task:updated, project:updated, notification:new, …) and applies them instantly,
+ *     so dashboards update without a page refresh.
+ *
+ * The action names and the shape of the data are unchanged from the original LocalStorage version,
+ * so pages and components did not need to be rewritten. Actions now return Promises and throw an
+ * Error (with a user-friendly message) when the server rejects the request.
+ */
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { api, getToken } from '../services/api.js';
+import { connectSocket } from '../services/socket.js';
+import { useAuth } from './AuthContext.jsx';
+import { useToast } from './ToastContext.jsx';
 
 const DataContext = createContext(null);
 
-/** Map a notification type to the user preference that controls it. */
-const PREF_FOR_TYPE = {
-  task_assigned: 'taskAssigned',
-  task_completed: 'taskCompleted',
-  deadline: 'deadlineReminders',
-  project_updated: 'projectUpdates',
-};
+const EMPTY = { users: [], projects: [], tasks: [], activities: [], notifications: [] };
+
+/** Insert or replace an item by id (newest first). Idempotent, so a socket echo of our own change is harmless. */
+const upsert = (list, item) => (list.some((x) => x.id === item.id) ? list.map((x) => (x.id === item.id ? { ...x, ...item } : x)) : [item, ...list]);
+const removeById = (list, id) => list.filter((x) => x.id !== id);
 
 export function DataProvider({ children }) {
-  const [data, setData] = useState(() => loadAll());
-  // Keep a ref to the latest data so actions never close over stale state.
-  const dataRef = useRef(data);
-  dataRef.current = data;
+  const { user, signOutLocally, applyRemoteUpdate } = useAuth();
+  const toast = useToast();
+  const [data, setData] = useState(EMPTY);
+  const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState('');
+  const [connected, setConnected] = useState(false);
+  const [onlineIds, setOnlineIds] = useState([]);
+  const userId = user?.id;
+  const userRef = useRef(user);
+  userRef.current = user;
 
-  /** Apply an updater to a collection and persist it. */
-  const commit = useCallback((name, updater) => {
-    const next = typeof updater === 'function' ? updater(dataRef.current[name]) : updater;
-    dataRef.current = { ...dataRef.current, [name]: next };
-    saveCollection(name, next);
-    setData(dataRef.current);
-    return next;
+  const patch = useCallback((name, fn) => setData((d) => ({ ...d, [name]: fn(d[name]) })), []);
+
+  // ---------- initial load ----------
+  const loadAll = useCallback(async () => {
+    setLoading(true);
+    setLoadError('');
+    try {
+      const [users, projects, tasks, activities, notifications] = await Promise.all([
+        api.get('/users'),
+        api.get('/projects'),
+        api.get('/tasks'),
+        api.get('/activities'),
+        api.get('/notifications'),
+      ]);
+      setData({ users, projects, tasks, activities, notifications });
+    } catch (err) {
+      setLoadError(err.message);
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
-  // ---------- Activity & notifications ----------
-  const logActivity = useCallback(
-    (type, message, actor) => {
-      commit('activities', (list) =>
-        [{ id: uid('act'), type, message, actor: actor?.name || 'System', createdAt: new Date().toISOString() }, ...list].slice(0, 100),
-      );
-    },
-    [commit],
-  );
+  useEffect(() => {
+    if (!userId) {
+      setData(EMPTY);
+      return;
+    }
+    loadAll();
+  }, [userId, loadAll]);
 
-  const recipientAllows = useCallback((recipientId, type) => {
-    const prefKey = PREF_FOR_TYPE[type];
-    if (!prefKey) return true;
-    const settings = readJSON(STORAGE_KEYS.settings, {});
-    const users = dataRef.current.users.filter((u) =>
-      recipientId === 'admin' ? u.role === 'admin' : u.employeeId === recipientId,
-    );
-    if (!users.length) return true; // no account yet – keep it for when they register
-    return users.some((u) => settings[u.id]?.notifications?.[prefKey] !== false);
-  }, []);
+  // ---------- real-time updates ----------
+  useEffect(() => {
+    if (!userId) return undefined;
+    let socket = null;
+    let cancelled = false; // user signed out before the (lazy-loaded) client was ready
+    let firstConnect = true;
 
-  const notify = useCallback(
-    (recipientId, type, title, message, link = '/dashboard', dedupeKey = null) => {
-      if (!recipientId || !recipientAllows(recipientId, type)) return;
-      commit('notifications', (list) => {
-        if (dedupeKey && list.some((n) => n.dedupeKey === dedupeKey)) return list;
-        return [
-          { id: uid('ntf'), recipientId, type, title, message, link, read: false, dedupeKey, createdAt: new Date().toISOString() },
-          ...list,
-        ].slice(0, 200);
+    connectSocket(getToken()).then((s) => {
+      if (cancelled) {
+        s.disconnect();
+        return;
+      }
+      socket = s;
+      registerHandlers(s);
+    });
+
+    const registerHandlers = (socket) => {
+      socket.on('connect', () => {
+        setConnected(true);
+        if (!firstConnect) loadAll(); // re-sync anything missed while offline
+        firstConnect = false;
       });
-    },
-    [commit, recipientAllows],
-  );
+      socket.on('disconnect', () => setConnected(false));
+      socket.on('presence:update', ({ online }) => setOnlineIds(online));
 
+      socket.on('task:created', (task) => patch('tasks', (l) => upsert(l, task)));
+      socket.on('task:updated', (task) => patch('tasks', (l) => upsert(l, task)));
+      socket.on('task:deleted', ({ id }) => patch('tasks', (l) => removeById(l, id)));
+
+      socket.on('project:created', (p) => patch('projects', (l) => upsert(l, p)));
+      socket.on('project:updated', (p) => patch('projects', (l) => upsert(l, p)));
+      socket.on('project:deleted', ({ id }) => {
+        patch('projects', (l) => removeById(l, id));
+        patch('tasks', (l) => l.filter((t) => t.projectId !== id));
+      });
+
+      socket.on('user:created', (u) => patch('users', (l) => upsert(l, u)));
+      socket.on('user:updated', (u) => {
+        patch('users', (l) => upsert(l, u));
+        applyRemoteUpdate(u);
+      });
+      socket.on('user:deleted', ({ id }) => {
+        patch('users', (l) => removeById(l, id));
+        patch('tasks', (l) => l.map((t) => (t.assigneeId === id ? { ...t, assigneeId: null } : t)));
+        patch('projects', (l) => l.map((p) => ({ ...p, memberIds: p.memberIds.filter((m) => m !== id) })));
+      });
+
+      socket.on('activity:new', (a) => patch('activities', (l) => upsert(l, a).slice(0, 100)));
+      socket.on('notification:new', (n) => {
+        patch('notifications', (l) => upsert(l, n));
+        toast.info(n.title, n.message); // visible real-time alert
+      });
+
+      socket.on('workspace:reset', ({ by }) => {
+        loadAll();
+        if (by !== userRef.current?.name) toast.info('Workspace reset', `${by} restored the demo data.`);
+      });
+      socket.on('session:revoked', ({ reason }) => signOutLocally(reason));
+      socket.on('connect_error', () => setConnected(false));
+    };
+
+    return () => {
+      cancelled = true;
+      socket?.disconnect();
+      setConnected(false);
+      setOnlineIds([]);
+    };
+  }, [userId, loadAll, patch, applyRemoteUpdate, signOutLocally, toast]);
+
+  /** Run a background request (notifications) and show a toast if it fails. */
+  const quietly = useCallback((promise) => promise.catch((err) => toast.error('Something went wrong', err.message)), [toast]);
+
+  // ---------- notifications ----------
   const markNotificationRead = useCallback(
-    (id, read = true) => commit('notifications', (list) => list.map((n) => (n.id === id ? { ...n, read } : n))),
-    [commit],
+    (id, read = true) => {
+      patch('notifications', (l) => l.map((n) => (n.id === id ? { ...n, read } : n)));
+      return quietly(api.patch(`/notifications/${id}`, { read }));
+    },
+    [patch, quietly],
   );
 
-  const markAllNotificationsRead = useCallback(
-    (recipientId) =>
-      commit('notifications', (list) => list.map((n) => (n.recipientId === recipientId ? { ...n, read: true } : n))),
-    [commit],
-  );
+  const markAllNotificationsRead = useCallback(() => {
+    patch('notifications', (l) => l.map((n) => ({ ...n, read: true })));
+    return quietly(api.patch('/notifications/read-all'));
+  }, [patch, quietly]);
 
   const deleteNotification = useCallback(
-    (id) => commit('notifications', (list) => list.filter((n) => n.id !== id)),
-    [commit],
-  );
-
-  /** Simulated scheduler: create reminders for the user's tasks due within 2 days or overdue. */
-  const generateDeadlineReminders = useCallback(
-    (user) => {
-      if (!user) return;
-      const recipientId = user.role === 'admin' ? 'admin' : user.employeeId;
-      const tasks = dataRef.current.tasks.filter(
-        (t) => t.status !== 'Completed' && (user.role === 'admin' || t.assigneeId === user.employeeId),
-      );
-      tasks.forEach((t) => {
-        const n = daysUntil(t.dueDate);
-        if (n === null || n > 2) return;
-        if (user.role === 'admin' && n >= 0) return; // admins only get overdue alerts
-        const overdue = n < 0;
-        notify(
-          recipientId,
-          'deadline',
-          overdue ? 'Task overdue' : 'Deadline approaching',
-          overdue
-            ? `“${t.title}” is ${Math.abs(n)} day${Math.abs(n) > 1 ? 's' : ''} overdue.`
-            : `“${t.title}” is due ${n === 0 ? 'today' : n === 1 ? 'tomorrow' : 'in 2 days'}.`,
-          '/tasks',
-          `deadline:${recipientId}:${t.id}:${t.dueDate}:${overdue ? 'o' : 'u'}`,
-        );
-      });
+    (id) => {
+      patch('notifications', (l) => removeById(l, id));
+      return quietly(api.delete(`/notifications/${id}`));
     },
-    [notify],
+    [patch, quietly],
   );
 
-  // ---------- Projects ----------
-  const projectName = (id) => dataRef.current.projects.find((p) => p.id === id)?.name || 'a project';
-  const employeeName = (id) => dataRef.current.employees.find((e) => e.id === id)?.name || 'Unassigned';
-
+  // ---------- projects ----------
   const createProject = useCallback(
-    (values, actor) => {
-      const project = { ...values, id: uid('prj'), createdAt: new Date().toISOString() };
-      commit('projects', (list) => [project, ...list]);
-      logActivity('project_created', `${actor.name} created project “${project.name}”`, actor);
-      project.memberIds.forEach((id) =>
-        notify(id, 'project_updated', 'Added to project', `You were added to “${project.name}”.`, `/projects/${project.id}`),
-      );
+    async (values) => {
+      const project = await api.post('/projects', values);
+      patch('projects', (l) => upsert(l, project));
       return project;
     },
-    [commit, logActivity, notify],
+    [patch],
   );
 
   const updateProject = useCallback(
-    (id, values, actor) => {
-      const before = dataRef.current.projects.find((p) => p.id === id);
-      commit('projects', (list) => list.map((p) => (p.id === id ? { ...p, ...values } : p)));
-      const statusChanged = before && values.status && before.status !== values.status;
-      logActivity(
-        'project_updated',
-        statusChanged
-          ? `${actor.name} changed “${values.name || before.name}” status to ${values.status}`
-          : `${actor.name} updated project “${values.name || before?.name}”`,
-        actor,
-      );
-      const members = new Set([...(values.memberIds || before?.memberIds || [])]);
-      members.forEach((m) =>
-        notify(
-          m,
-          'project_updated',
-          'Project updated',
-          statusChanged
-            ? `“${values.name || before.name}” status changed to ${values.status}.`
-            : `“${values.name || before?.name}” was updated.`,
-          `/projects/${id}`,
-        ),
-      );
+    async (id, values) => {
+      const project = await api.put(`/projects/${id}`, values);
+      patch('projects', (l) => upsert(l, project));
+      return project;
     },
-    [commit, logActivity, notify],
+    [patch],
   );
 
   const deleteProject = useCallback(
-    (id, actor) => {
-      const name = projectName(id);
-      commit('projects', (list) => list.filter((p) => p.id !== id));
-      commit('tasks', (list) => list.filter((t) => t.projectId !== id));
-      logActivity('project_deleted', `${actor.name} deleted project “${name}”`, actor);
+    async (id) => {
+      await api.delete(`/projects/${id}`);
+      patch('projects', (l) => removeById(l, id));
+      patch('tasks', (l) => l.filter((t) => t.projectId !== id));
     },
-    [commit, logActivity],
+    [patch],
   );
 
-  // ---------- Tasks ----------
+  // ---------- tasks ----------
   const createTask = useCallback(
-    (values, actor) => {
-      const now = new Date().toISOString();
-      const task = {
-        ...values,
-        id: uid('tsk'),
-        createdAt: now,
-        updatedAt: now,
-        completedAt: values.status === 'Completed' ? now : null,
-      };
-      commit('tasks', (list) => [task, ...list]);
-      logActivity('task_assigned', `${actor.name} assigned “${task.title}” to ${employeeName(task.assigneeId)}`, actor);
-      notify(
-        task.assigneeId,
-        'task_assigned',
-        'New task assigned',
-        `You have been assigned “${task.title}” (${task.priority}) in ${projectName(task.projectId)}.`,
-        '/tasks',
-      );
+    async (values) => {
+      const task = await api.post('/tasks', values);
+      patch('tasks', (l) => upsert(l, task));
       return task;
     },
-    [commit, logActivity, notify],
+    [patch],
   );
 
   const updateTask = useCallback(
-    (id, values, actor) => {
-      const before = dataRef.current.tasks.find((t) => t.id === id);
-      if (!before) return;
-      const now = new Date().toISOString();
-      const next = { ...before, ...values, updatedAt: now };
-      if (values.status && values.status !== before.status) {
-        next.completedAt = values.status === 'Completed' ? now : null;
-      }
-      commit('tasks', (list) => list.map((t) => (t.id === id ? next : t)));
-
-      if (values.assigneeId && values.assigneeId !== before.assigneeId) {
-        logActivity('task_assigned', `${actor.name} reassigned “${next.title}” to ${employeeName(next.assigneeId)}`, actor);
-        notify(next.assigneeId, 'task_assigned', 'New task assigned', `You have been assigned “${next.title}”.`, '/tasks');
-      }
-      if (values.status && values.status !== before.status) {
-        if (values.status === 'Completed') {
-          logActivity('task_completed', `${actor.name} completed “${next.title}”`, actor);
-          if (actor.role !== 'admin') {
-            notify('admin', 'task_completed', 'Task completed', `${actor.name} completed “${next.title}”.`, '/tasks');
-          }
-        } else {
-          logActivity('task_status', `${actor.name} moved “${next.title}” to ${values.status}`, actor);
-        }
-        if (actor.role === 'admin' && next.assigneeId) {
-          notify(next.assigneeId, 'project_updated', 'Task status changed', `“${next.title}” was moved to ${values.status}.`, '/tasks');
-        }
-      } else if (!values.assigneeId || values.assigneeId === before.assigneeId) {
-        logActivity('task_updated', `${actor.name} updated “${next.title}”`, actor);
+    async (id, values) => {
+      // Optimistic for quick interactions such as Kanban drag-and-drop; rolled back on failure.
+      let previous;
+      patch('tasks', (l) => {
+        previous = l.find((t) => t.id === id);
+        return l.map((t) => (t.id === id ? { ...t, ...values } : t));
+      });
+      try {
+        const task = await api.patch(`/tasks/${id}`, values);
+        patch('tasks', (l) => upsert(l, task));
+        return task;
+      } catch (err) {
+        if (previous) patch('tasks', (l) => upsert(l, previous));
+        throw err;
       }
     },
-    [commit, logActivity, notify],
+    [patch],
   );
 
   const deleteTask = useCallback(
-    (id, actor) => {
-      const task = dataRef.current.tasks.find((t) => t.id === id);
-      commit('tasks', (list) => list.filter((t) => t.id !== id));
-      if (task) logActivity('task_deleted', `${actor.name} deleted task “${task.title}”`, actor);
+    async (id) => {
+      await api.delete(`/tasks/${id}`);
+      patch('tasks', (l) => removeById(l, id));
     },
-    [commit, logActivity],
+    [patch],
   );
 
-  // ---------- Employees ----------
+  // ---------- employees (users with role "employee") ----------
   const createEmployee = useCallback(
-    (values, actor) => {
-      const employee = {
-        ...values,
-        id: uid('emp'),
-        avatarColor: pickAvatarColor(values.email),
-        joinedAt: new Date().toISOString().slice(0, 10),
-      };
-      commit('employees', (list) => [...list, employee]);
-      logActivity('employee_added', `${actor.name} added ${employee.name} to ${employee.department}`, actor);
-      return employee;
+    async (values) => {
+      const created = await api.post('/users', { ...values, role: 'employee' });
+      patch('users', (l) => upsert(l, created));
+      return created;
     },
-    [commit, logActivity],
+    [patch],
   );
 
   const updateEmployee = useCallback(
-    (id, values, actor) => {
-      commit('employees', (list) => list.map((e) => (e.id === id ? { ...e, ...values } : e)));
-      // Keep any linked login account in sync.
-      commit('users', (list) =>
-        list.map((u) =>
-          u.employeeId === id
-            ? {
-                ...u,
-                name: values.name ?? u.name,
-                email: values.email ?? u.email,
-                jobTitle: values.jobTitle ?? u.jobTitle,
-                department: values.department ?? u.department,
-              }
-            : u,
-        ),
-      );
-      if (actor) {
-        const name = values.name || employeeName(id);
-        const msg =
-          values.status && Object.keys(values).length === 1
-            ? `${actor.name} ${values.status === 'Active' ? 'reactivated' : 'deactivated'} ${name}`
-            : `${actor.name} updated ${name}'s profile`;
-        logActivity('employee_updated', msg, actor);
-      }
+    async (id, values) => {
+      const updated = await api.put(`/users/${id}`, values);
+      patch('users', (l) => upsert(l, updated));
+      return updated;
     },
-    [commit, logActivity],
+    [patch],
   );
 
-  // ---------- Users (auth accounts) ----------
-  const addUser = useCallback((user) => commit('users', (list) => [...list, user]), [commit]);
-  const updateUser = useCallback(
-    (id, values) => commit('users', (list) => list.map((u) => (u.id === id ? { ...u, ...values } : u))),
-    [commit],
+  const deleteEmployee = useCallback(
+    async (id) => {
+      await api.delete(`/users/${id}`);
+      patch('users', (l) => removeById(l, id));
+      patch('tasks', (l) => l.map((t) => (t.assigneeId === id ? { ...t, assigneeId: null } : t)));
+      patch('projects', (l) => l.map((p) => ({ ...p, memberIds: p.memberIds.filter((m) => m !== id) })));
+    },
+    [patch],
   );
 
-  const resetAll = useCallback(() => {
-    const fresh = resetDemoData();
-    dataRef.current = fresh;
-    setData(fresh);
-  }, []);
+  /** Admin: restore the demo workspace on the server, then reload. */
+  const resetAll = useCallback(async () => {
+    await api.post('/admin/reset-demo');
+    await loadAll();
+  }, [loadAll]);
+
+  const employees = useMemo(() => data.users.filter((u) => u.role === 'employee'), [data.users]);
 
   const value = useMemo(
     () => ({
       ...data,
-      commit,
-      logActivity,
-      notify,
+      employees,
+      loading,
+      loadError,
+      reload: loadAll,
+      connected,
+      onlineIds,
       markNotificationRead,
       markAllNotificationsRead,
       deleteNotification,
-      generateDeadlineReminders,
       createProject,
       updateProject,
       deleteProject,
@@ -308,19 +284,20 @@ export function DataProvider({ children }) {
       deleteTask,
       createEmployee,
       updateEmployee,
-      addUser,
-      updateUser,
+      deleteEmployee,
       resetAll,
     }),
     [
       data,
-      commit,
-      logActivity,
-      notify,
+      employees,
+      loading,
+      loadError,
+      loadAll,
+      connected,
+      onlineIds,
       markNotificationRead,
       markAllNotificationsRead,
       deleteNotification,
-      generateDeadlineReminders,
       createProject,
       updateProject,
       deleteProject,
@@ -329,8 +306,7 @@ export function DataProvider({ children }) {
       deleteTask,
       createEmployee,
       updateEmployee,
-      addUser,
-      updateUser,
+      deleteEmployee,
       resetAll,
     ],
   );

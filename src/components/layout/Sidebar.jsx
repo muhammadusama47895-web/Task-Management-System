@@ -27,7 +27,7 @@ export default function Sidebar({ user, isAdmin, unreadCount, collapsed, onToggl
           {NAV_SECTIONS.map((section) => (
             <div key={section.label} className="mb-5">
               {!mini && (
-                <p className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500">{section.label}</p>
+                <p className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">{section.label}</p>
               )}
               <ul className="space-y-1">
                 {section.items
@@ -91,7 +91,7 @@ export default function Sidebar({ user, isAdmin, unreadCount, collapsed, onToggl
             <button
               onClick={onToggleCollapse}
               className={cn(
-                'mt-1 flex w-full items-center gap-3 rounded-lg px-3 py-2 text-xs font-medium text-slate-500 transition-colors hover:bg-white/5 hover:text-white',
+                'mt-1 flex w-full items-center gap-3 rounded-lg px-3 py-2 text-xs font-medium text-slate-400 transition-colors hover:bg-white/5 hover:text-white',
                 mini && 'justify-center px-0',
               )}
               aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}

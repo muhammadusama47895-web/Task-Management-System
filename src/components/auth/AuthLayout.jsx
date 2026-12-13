@@ -13,13 +13,13 @@ export default function AuthLayout({ children }) {
     <div className="flex min-h-screen bg-white">
       <aside className="relative hidden w-[46%] max-w-2xl flex-col justify-between overflow-hidden bg-navy p-10 text-white lg:flex xl:p-14">
         <div
-          className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-brand/20 blur-3xl"
+          className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-brand-light/20 blur-3xl"
           aria-hidden="true"
         />
         <Logo />
         <div className="relative">
           <h2 className="max-w-md text-3xl font-bold leading-tight tracking-tight xl:text-4xl">
-            Plan, track and deliver projects <span className="text-brand">with clarity.</span>
+            Plan, track and deliver projects <span className="text-brand-light">with clarity.</span>
           </h2>
           <p className="mt-4 max-w-md text-slate-400">
             TaskFlow brings your projects, tasks and people together in one focused workspace.
@@ -27,7 +27,7 @@ export default function AuthLayout({ children }) {
           <ul className="mt-10 space-y-5">
             {FEATURES.map(({ icon: Icon, title, text }) => (
               <li key={title} className="flex gap-4">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white/10 text-brand">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white/10 text-brand-light">
                   <Icon className="h-5 w-5" />
                 </span>
                 <div>

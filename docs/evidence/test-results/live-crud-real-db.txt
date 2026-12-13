@@ -1,0 +1,107 @@
+# Live CRUD against the running backend (http://localhost:8080/api → MongoDB taskflow) – 2026-12-12T21:30Z
+# NOTE: in the first READ/UPDATE block, a quoting error in the script's *output formatting* (not the API) printed
+# "SyntaxError" instead of some response values. The requests themselves executed (MongoDB checks show the
+# updates applied). The READ block was re-run with fixed formatting further below.
+side-effect collections before: activities=10 notifications=12
+## CREATE
+POST /api/users     -> success=true id=6b1dbcfa8be7aa75036b4e64
+POST /api/projects  -> success=true id=6b1dbcfb8be7aa75036b4e66
+POST /api/tasks     -> success=true id=6b1dbcfb8be7aa75036b4e69
+in MongoDB          -> user: 1 project: 1 task: 1
+## READ
+[eval]:1
+const r=JSON.parse(require('fs').readFileSync(0)); r.data.name+\" / \"+r.data.jobTitle
+                                                               ^
+Expression expected
+
+SyntaxError: Invalid or unexpected token
+    at makeContextifyScript (node:internal/vm:194:14)
+    at compileScript (node:internal/process/execution:388:10)
+    at evalTypeScript (node:internal/process/execution:260:22)
+    at node:internal/main/eval_string:71:3
+
+Node.js v24.21.0
+GET /api/users/:id    -> 
+[eval]:1
+const r=JSON.parse(require('fs').readFileSync(0)); r.data.name+\" / \"+r.data.status
+                                                               ^
+Expression expected
+
+SyntaxError: Invalid or unexpected token
+    at makeContextifyScript (node:internal/vm:194:14)
+    at compileScript (node:internal/process/execution:388:10)
+    at evalTypeScript (node:internal/process/execution:260:22)
+    at node:internal/main/eval_string:71:3
+
+Node.js v24.21.0
+GET /api/projects/:id -> 
+[eval]:1
+const r=JSON.parse(require('fs').readFileSync(0)); r.data.title+\" / \"+r.data.status
+                                                                ^
+Expression expected
+
+SyntaxError: Invalid or unexpected token
+    at makeContextifyScript (node:internal/vm:194:14)
+    at compileScript (node:internal/process/execution:388:10)
+    at evalTypeScript (node:internal/process/execution:260:22)
+    at node:internal/main/eval_string:71:3
+
+Node.js v24.21.0
+GET /api/tasks/:id    -> 
+GET lists contain it  -> users:true projects:true tasks:true
+## UPDATE
+PUT /api/users/:id    -> Updated Temp Tester
+[eval]:1
+const r=JSON.parse(require('fs').readFileSync(0)); r.data.status+\" / \"+r.data.priority
+                                                                 ^
+Expression expected
+
+SyntaxError: Invalid or unexpected token
+    at makeContextifyScript (node:internal/vm:194:14)
+    at compileScript (node:internal/process/execution:388:10)
+    at evalTypeScript (node:internal/process/execution:260:22)
+    at node:internal/main/eval_string:71:3
+
+Node.js v24.21.0
+PUT /api/projects/:id -> 
+[eval]:1
+const r=JSON.parse(require('fs').readFileSync(0)); r.data.title+\" / \"+r.data.status
+                                                                ^
+Expression expected
+
+SyntaxError: Invalid or unexpected token
+    at makeContextifyScript (node:internal/vm:194:14)
+    at compileScript (node:internal/process/execution:388:10)
+    at evalTypeScript (node:internal/process/execution:260:22)
+    at node:internal/main/eval_string:71:3
+
+Node.js v24.21.0
+PUT /api/tasks/:id    -> 
+in MongoDB          -> user.jobTitle: Updated Temp Tester | project: In Progress | task: TMPCHECK Task (edited) In Progress
+## READ (re-run with fixed output formatting – read-only)
+GET /api/users/:id    -> HTTP 200 | TMPCHECK Tester | Updated Temp Tester | Design
+GET /api/projects/:id -> HTTP 200 | TMPCHECK Project | In Progress | High | 2026-12-01 → 2027-02-28
+GET /api/tasks/:id    -> HTTP 200 | TMPCHECK Task (edited) | In Progress | Low | 2027-02-01
+(values show the earlier UPDATE requests were applied: jobTitle, project status/priority, task title/status)
+## PERSISTENCE ACROSS BACKEND RESTART
+backend started at (before): 2026-12-12T20:56:13.360223797Z
+ Container task-management-system-backend-1 Started 
+backend started at (after):  2026-12-12T21:31:04.914119091Z
+backend-1  | [2026-12-12T21:31:06.221Z] INFO  MongoDB connected (mongo/taskflow)
+backend-1  | [2026-12-12T21:31:06.282Z] INFO  TaskFlow API listening on port 5000 (production)
+temp records via API after restart -> user: Updated Temp Tester | project: In Progress | task: TMPCHECK Task (edited)
+existing data fingerprint after restart:
+{"users":"9 docs, sha256=98f173ea66bcdeba","projects":"6 docs, sha256=328f57aaeccd1bdd","tasks":"27 docs, sha256=99f9f9bc36b20e9a"}
+(fingerprint now includes the 3 temporary records; compared against the original after they are removed)
+## DELETE
+DELETE /api/tasks/:id    -> Task deleted   | GET afterwards: HTTP 404
+DELETE /api/projects/:id -> Project deleted  | GET afterwards: HTTP 404
+DELETE /api/users/:id    -> Employee deleted | GET afterwards: HTTP 404
+in MongoDB               -> user: 0 project: 0 task: 0 (0 = deleted)
+## CLEAN-UP of side-effect entries created by this test only (TMPCHECK name or the temp user id)
+removed activities: 9 | removed notifications: 0
+side-effect collections after: activities=10 notifications=12  (before: activities=10 notifications=12)
+## EXISTING DATA INTEGRITY
+before: {"users":"8 docs, sha256=a613aeb65f70edef","projects":"5 docs, sha256=562aa97d709ecd0c","tasks":"26 docs, sha256=c9e76d1494b9e381"}
+after:  {"users":"8 docs, sha256=a613aeb65f70edef","projects":"5 docs, sha256=562aa97d709ecd0c","tasks":"26 docs, sha256=c9e76d1494b9e381"}
+RESULT: every existing user, project and task document is byte-for-byte unchanged ✔

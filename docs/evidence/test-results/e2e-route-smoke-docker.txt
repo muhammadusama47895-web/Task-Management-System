@@ -1,0 +1,33 @@
+# Route smoke test against Docker – 2026-12-12T20:43Z
+PASS  [admin] signed-out deep link /reports redirects to /login
+PASS  [admin] after sign-in returns to /reports
+PASS  [admin] /dashboard                           h1 "Dashboard"
+PASS  [admin] /projects                            h1 "Projects"
+PASS  [admin] /projects/6b1da13457f380a0b8db5693   h1 "Q4 Marketing Campaign"
+PASS  [admin] /tasks                               h1 "Tasks"
+PASS  [admin] /kanban                              h1 "Kanban Board"
+PASS  [admin] /employees                           h1 "Employees"
+PASS  [admin] /reports                             h1 "Reports & Analytics"
+PASS  [admin] /notifications                       h1 "Notifications"
+PASS  [admin] /profile                             h1 "My Profile"
+PASS  [admin] /settings                            h1 "Settings"
+PASS  [admin] /this-page-does-not-exist            404 page
+PASS  [admin] sidebar link navigates client-side to /tasks
+PASS  [admin] no console/page errors
+PASS  [employee] signed-out deep link /reports redirects to /login
+PASS  [employee] after sign-in returns to /reports
+PASS  [employee] /dashboard                           h1 "My Dashboard"
+PASS  [employee] /projects                            h1 "My Projects"
+PASS  [employee] /projects/6b1da13357f380a0b8db5691   h1 "Website Redesign"
+PASS  [employee] /tasks                               h1 "My Tasks"
+PASS  [employee] /kanban                              h1 "Kanban Board"
+PASS  [employee] /employees                           access restricted
+PASS  [employee] /reports                             h1 "Reports & Analytics"
+PASS  [employee] /notifications                       h1 "Notifications"
+PASS  [employee] /profile                             h1 "My Profile"
+PASS  [employee] /settings                            h1 "Settings"
+PASS  [employee] /this-page-does-not-exist            404 page
+PASS  [employee] sidebar link navigates client-side to /tasks
+PASS  [employee] no console/page errors
+
+all passed

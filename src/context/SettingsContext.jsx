@@ -1,7 +1,6 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo } from 'react';
 import { useAuth } from './AuthContext.jsx';
-import { readJSON, writeJSON } from '../services/storage.js';
-import { STORAGE_KEYS } from '../utils/constants.js';
+import { useToast } from './ToastContext.jsx';
 
 export const DEFAULT_SETTINGS = {
   notifications: {
@@ -32,35 +31,29 @@ function merge(saved) {
   };
 }
 
-/** Per-user preferences, persisted in LocalStorage under the user id. */
+/**
+ * Per-user preferences, stored on the user's account in MongoDB (PATCH /api/auth/me),
+ * so they follow the user across browsers. Notification toggles are also enforced by the server.
+ */
 export function SettingsProvider({ children }) {
-  const { user } = useAuth();
-  const [all, setAll] = useState(() => readJSON(STORAGE_KEYS.settings, {}));
+  const { user, saveSettings } = useAuth();
+  const toast = useToast();
+  const onError = useCallback((err) => toast.error('Could not save preferences', err.message), [toast]);
 
-  const settings = useMemo(() => merge(user ? all[user.id] : null), [all, user]);
+  const settings = useMemo(() => merge(user?.settings), [user?.settings]);
 
   const updateSettings = useCallback(
     (section, values) => {
       if (!user) return;
-      setAll((prev) => {
-        const current = merge(prev[user.id]);
-        const next = { ...prev, [user.id]: { ...current, [section]: { ...current[section], ...values } } };
-        writeJSON(STORAGE_KEYS.settings, next);
-        return next;
-      });
+      saveSettings({ [section]: values }).catch(onError);
     },
-    [user],
+    [user, saveSettings, onError],
   );
 
   const resetSettings = useCallback(() => {
     if (!user) return;
-    setAll((prev) => {
-      const next = { ...prev };
-      delete next[user.id];
-      writeJSON(STORAGE_KEYS.settings, next);
-      return next;
-    });
-  }, [user]);
+    saveSettings({ reset: true }).catch(onError);
+  }, [user, saveSettings, onError]);
 
   // Apply appearance settings globally.
   useEffect(() => {

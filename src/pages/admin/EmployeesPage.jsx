@@ -22,7 +22,7 @@ export default function EmployeesPage() {
   const toast = useToast();
   const [params, setParams] = useSearchParams();
   const { settings } = useSettings();
-  const { user, employees, users, tasks, projects, createEmployee, updateEmployee } = useWorkspace();
+  const { employees, users, tasks, projects, createEmployee, updateEmployee, deleteEmployee } = useWorkspace();
 
   const [search, setSearch] = useState('');
   const [department, setDepartment] = useState('all');
@@ -30,6 +30,7 @@ export default function EmployeesPage() {
   const [viewId, setViewId] = useState(null);
   const [form, setForm] = useState({ open: false, employee: null });
   const [toToggle, setToToggle] = useState(null);
+  const [toDelete, setToDelete] = useState(null);
 
   // Deep link from global search: ?employee=<id>
   useEffect(() => {
@@ -73,21 +74,41 @@ export default function EmployeesPage() {
     ];
   }, [employees, users, form.employee]);
 
-  const handleSubmit = (values) => {
-    if (form.employee) {
-      updateEmployee(form.employee.id, values, user);
-      toast.success('Employee updated', `${values.name}'s details were saved.`);
-    } else {
-      createEmployee(values, user);
-      toast.success('Employee added', `${values.name} joined ${values.department}.`);
+  const handleSubmit = async (values) => {
+    try {
+      if (form.employee) {
+        await updateEmployee(form.employee.id, values);
+        toast.success('Employee updated', `${values.name}'s details were saved.`);
+      } else {
+        const created = await createEmployee(values);
+        toast.success(
+          'Employee added',
+          created.hasLogin ? `${values.name} can now sign in.` : `${values.name} can activate their login by registering with ${values.email}.`,
+        );
+      }
+      setForm({ open: false, employee: null });
+    } catch (err) {
+      toast.error('Could not save employee', err.message);
     }
-    setForm({ open: false, employee: null });
   };
 
-  const confirmToggle = () => {
+  const confirmToggle = async () => {
     const next = toToggle.status === 'Active' ? 'Inactive' : 'Active';
-    updateEmployee(toToggle.id, { status: next }, user);
-    toast.success(next === 'Active' ? 'Employee reactivated' : 'Employee deactivated', `${toToggle.name} is now ${next.toLowerCase()}.`);
+    try {
+      await updateEmployee(toToggle.id, { status: next });
+      toast.success(next === 'Active' ? 'Employee reactivated' : 'Employee deactivated', `${toToggle.name} is now ${next.toLowerCase()}.`);
+    } catch (err) {
+      toast.error('Could not update employee', err.message);
+    }
+  };
+
+  const confirmDelete = async () => {
+    try {
+      await deleteEmployee(toDelete.id);
+      toast.success('Employee deleted', `${toDelete.name}'s account was removed.`);
+    } catch (err) {
+      toast.error('Could not delete employee', err.message);
+    }
   };
 
   const clear = () => {
@@ -96,6 +117,7 @@ export default function EmployeesPage() {
     setStatus('all');
   };
 
+  const openTasksOfDelete = toDelete ? tasks.filter((t) => t.assigneeId === toDelete.id && t.status !== 'Completed').length : 0;
   const openTasksOfToggle = toToggle ? tasks.filter((t) => t.assigneeId === toToggle.id && t.status !== 'Completed').length : 0;
 
   return (
@@ -159,6 +181,7 @@ export default function EmployeesPage() {
               onView={(e) => setViewId(e.id)}
               onEdit={(e) => setForm({ open: true, employee: e })}
               onToggleStatus={setToToggle}
+              onDelete={setToDelete}
             />
             <Pagination {...pager} onChange={pager.setPage} label="employees" />
           </>
@@ -187,6 +210,15 @@ export default function EmployeesPage() {
         onSubmit={handleSubmit}
         employee={form.employee}
         takenEmails={takenEmails}
+      />
+
+      <ConfirmDialog
+        open={!!toDelete}
+        onClose={() => setToDelete(null)}
+        onConfirm={confirmDelete}
+        title="Delete employee?"
+        confirmLabel="Delete employee"
+        message={`${toDelete?.name}'s account will be permanently deleted. Their ${openTasksOfDelete} open task${openTasksOfDelete !== 1 ? 's' : ''} will become unassigned and they will be removed from project teams. This cannot be undone.`}
       />
 
       <ConfirmDialog

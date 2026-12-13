@@ -29,8 +29,8 @@ export default function SettingsPage() {
     formState: { errors, isSubmitting },
   } = useForm({ defaultValues: { current: '', password: '', confirm: '' } });
 
-  const onChangePassword = ({ current, password }) => {
-    const res = changePassword(current, password);
+  const onChangePassword = async ({ current, password }) => {
+    const res = await changePassword(current, password);
     if (res.ok) {
       toast.success('Password changed', 'Use your new password next time you sign in.');
       reset();
@@ -219,9 +219,13 @@ export default function SettingsPage() {
         title="Reset all demo data?"
         message="All changes to projects, tasks, employees, notifications and activity will be lost and replaced with the original demo data. This cannot be undone."
         confirmLabel="Yes, reset data"
-        onConfirm={() => {
-          resetAll();
-          toast.success('Demo data restored', 'The workspace has been reset to its original state.');
+        onConfirm={async () => {
+          try {
+            await resetAll();
+            toast.success('Demo data restored', 'The workspace has been reset to its original state.');
+          } catch (err) {
+            toast.error('Could not reset data', err.message);
+          }
         }}
       />
       <ConfirmDialog

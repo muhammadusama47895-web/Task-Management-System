@@ -67,7 +67,7 @@ export default function NotificationMenu() {
                       {!n.read && <span className="h-2 w-2 shrink-0 rounded-full bg-brand" />}
                     </p>
                     <p className="line-clamp-2 text-xs text-muted">{n.message}</p>
-                    <p className="mt-1 text-[11px] text-slate-400">{relativeTime(n.createdAt)}</p>
+                    <p className="mt-1 text-[11px] text-muted">{relativeTime(n.createdAt)}</p>
                   </div>
                 </button>
               </li>

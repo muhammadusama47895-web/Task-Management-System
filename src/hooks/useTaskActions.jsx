@@ -11,7 +11,7 @@ import { useWorkspace } from './useWorkspace.js';
  */
 export function useTaskActions() {
   const toast = useToast();
-  const { user, isAdmin, tasks, projects, employees, employeesById, projectsById, canEditTask, createTask, updateTask, deleteTask } =
+  const { isAdmin, tasks, projects, employees, employeesById, projectsById, canEditTask, createTask, updateTask, deleteTask } =
     useWorkspace();
 
   const [viewId, setViewId] = useState(null);
@@ -38,27 +38,36 @@ export function useTaskActions() {
   const closeForm = useCallback(() => setForm((f) => ({ ...f, open: false })), []);
 
   const changeStatus = useCallback(
-    (task, status) => {
+    async (task, status) => {
       if (!canEditTask(task)) {
         toast.error('Permission denied', 'You can only update tasks assigned to you.');
         return;
       }
       if (task.status === status) return;
-      updateTask(task.id, { status }, user);
-      toast.success(status === 'Completed' ? 'Task completed 🎉' : 'Status updated', `“${task.title}” moved to ${status}.`);
+      try {
+        await updateTask(task.id, { status });
+        toast.success(status === 'Completed' ? 'Task completed 🎉' : 'Status updated', `“${task.title}” moved to ${status}.`);
+      } catch (err) {
+        toast.error('Could not update status', err.message);
+      }
     },
-    [canEditTask, updateTask, user, toast],
+    [canEditTask, updateTask, toast],
   );
 
-  const handleSubmit = (values) => {
-    if (form.task) {
-      updateTask(form.task.id, values, user);
-      toast.success('Task updated', `“${values.title}” has been saved.`);
-    } else {
-      createTask(values, user);
-      toast.success('Task created', `“${values.title}” was assigned to ${employeesById[values.assigneeId]?.name}.`);
+  // Returning the promise lets the form show its loading state until the server responds.
+  const handleSubmit = async (values) => {
+    try {
+      if (form.task) {
+        await updateTask(form.task.id, values);
+        toast.success('Task updated', `“${values.title}” has been saved.`);
+      } else {
+        await createTask(values);
+        toast.success('Task created', `“${values.title}” was assigned to ${employeesById[values.assigneeId]?.name}.`);
+      }
+      closeForm();
+    } catch (err) {
+      toast.error(form.task ? 'Could not update task' : 'Could not create task', err.message);
     }
-    closeForm();
   };
 
   const modals = (
@@ -95,9 +104,13 @@ export function useTaskActions() {
             title="Delete task?"
             message={`“${toDelete?.title}” will be permanently removed. This action cannot be undone.`}
             confirmLabel="Delete task"
-            onConfirm={() => {
-              deleteTask(toDelete.id, user);
-              toast.success('Task deleted', `“${toDelete.title}” was removed.`);
+            onConfirm={async () => {
+              try {
+                await deleteTask(toDelete.id);
+                toast.success('Task deleted', `“${toDelete.title}” was removed.`);
+              } catch (err) {
+                toast.error('Could not delete task', err.message);
+              }
             }}
           />
         </>

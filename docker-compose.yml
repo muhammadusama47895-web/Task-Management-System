@@ -1,0 +1,53 @@
+# TaskFlow – full stack: MongoDB + Node/Express API + React (NGINX)
+#
+#   1. cp server/.env.example server/.env   (set JWT_SECRET etc.)
+#   2. cp .env.example .env                 (optional demo-login buttons)
+#   3. docker compose up --build -d
+#   → open http://localhost:8080
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    volumes:
+      - mongo-data:/data/db # data survives container restarts / rebuilds
+    ports:
+      - "127.0.0.1:27017:27017" # local only – for MongoDB Compass during development
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  backend:
+    build: ./server
+    restart: unless-stopped
+    env_file: ./server/.env # secrets stay out of this file and out of git
+    environment:
+      NODE_ENV: production
+      PORT: 5000
+      MONGODB_URI: mongodb://mongo:27017/taskflow # "mongo" = service name on the compose network
+      CORS_ORIGIN: http://localhost:8080
+    ports:
+      - "5000:5000" # optional: lets you call the API directly (Postman, curl)
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: .
+      args:
+        VITE_DEMO_ADMIN_EMAIL: ${VITE_DEMO_ADMIN_EMAIL:-}
+        VITE_DEMO_ADMIN_PASSWORD: ${VITE_DEMO_ADMIN_PASSWORD:-}
+        VITE_DEMO_EMPLOYEE_EMAIL: ${VITE_DEMO_EMPLOYEE_EMAIL:-}
+        VITE_DEMO_EMPLOYEE_PASSWORD: ${VITE_DEMO_EMPLOYEE_PASSWORD:-}
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  mongo-data:
